@@ -1688,6 +1688,8 @@
           <button type="button" class="btn btn-soft" id="btnSmartLink" style="border-color:#0f766e;color:#0f766e;background:#f0fdfa" title="Generate 1-Line Smart Share Link + QR (opens directly on Live Satellite / Audit Verify / Pre-Fill)">🔗 Smart Link</button>
           <button type="button" class="btn btn-primary" id="btnDownload2PagePdf" style="background:linear-gradient(135deg,#0b3d63,#0f766e)" title="Direct Download 3-Page Official A4 PDF (Report + Live Satellite GIS + Social Audit Sign-Off)">📄 3-Page PDF</button>
           <button type="button" class="btn btn-soft" id="btnPrint2Page" title="Print Official 3-Page A4: Report + GIS Scan Copy + Social Audit Sign-Off">▣ Print 3-Page</button>
+          <button type="button" class="btn btn-soft" id="btnDownloadAllPng" style="border-color:#15803d;color:#166534;background:#f0fdf4;font-weight:700" title="1-Click Download ALL A4 PNG Pages: Page 1 Work Report + GIS Page 1 (Satellite/QR) + GIS Page 2 (Photo Evidence)">↓ All A4 PNGs</button>
+          <button type="button" class="btn btn-soft" id="btnDownloadAllPngZip" style="border-color:#0f766e;color:#0f766e;background:#f0fdfa;font-weight:700" title="Download ALL A4 PNG Pages in a single ZIP file (best for Mobile & Chrome)">📦 PNGs ZIP</button>
           <button type="button" class="btn btn-outline" id="btnPrintA4" hidden style="display:none">▣ Print A4</button>
         </div>
       </header>
@@ -7949,7 +7951,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('uearsAI3').class
     <button type="button" data-a="build">⚡ Build GIS Scan</button>
     <button type="button" data-a="hd">↓ HD Map + QR PNG</button>
     <button type="button" data-a="print">🖨️ Print / Save PDF</button>
-    <button type="button" data-a="png">⬇ Download both pages (A4 PNG)</button>
+    <button type="button" data-a="png" style="background:#166534;color:#fff;border-color:#166534;font-weight:700" title="Download Page 1 Work Report + GIS Page 1 (Satellite/QR) + GIS Page 2 (Photo Evidence) as 300 DPI A4 PNGs">⬇ Download ALL Pages (A4 PNG)</button>
+    <button type="button" data-a="pngzip" style="background:#0f766e;color:#fff;border-color:#0f766e;font-weight:700" title="Bundle ALL A4 PNG pages inside 1 ZIP file (never blocked by browser multi-download)">📦 All PNGs (ZIP)</button>
     <button type="button" data-a="gm">🗺️ Google Maps</button>
     <button type="button" data-a="kml">KML</button>
     <button type="button" data-a="kmz">KMZ (Earth Pro)</button>
@@ -8775,7 +8778,7 @@ async function build(autoGpIfMissing=false){
       ['Photo 2 Date & Time',SL(1).time||'Not available','Synced with Photo 2 GPS Master'],
       ['Photo 2 Note',SL(1).note||'Not available','Synced with Photo 2 GPS Master'],
       ['Social Audit Seal (SHA-256)',auditShort+' ('+auditHash.slice(16,32)+')','Tamper-Proof Verification Hash'],
-      ['Scanned at',new Date().toLocaleString('en-IN'),'Autonomous GIS Engine v118.0 Enterprise Perfected']
+      ['Scanned at',new Date().toLocaleString('en-IN'),'Autonomous GIS Engine v119.0 Enterprise Live GIS PWA']
     ])
     +'</section>'
     +'<section class="eg"><h2>Photo evidence: Work ID '+esc(val('workId'))+'</h2>'
@@ -8895,7 +8898,8 @@ const act={
   zauto:async()=>{window.__egMapZoomOffset=0;await build(false);},
   build:async()=>build(true),
   print:async()=>{await build(false);await mapOk();document.body.classList.add('egp');window.print();},
-  png:async()=>{await build(false);try{await png();}catch(_){alert('PNG export failed. Use Print / Save PDF.');}},
+  png:async()=>{if(window.__uearsDownloadAllPng){await window.__uearsDownloadAllPng({asZip:false,source:'gis'});return;}await build(false);try{await png();}catch(_){alert('PNG export failed. Use Print / Save PDF.');}},
+  pngzip:async()=>{if(window.__uearsDownloadAllPng){await window.__uearsDownloadAllPng({asZip:true,source:'gis'});return;}await build(false);await png();},
   gm:()=>{const w=work(),g=gpc();if(!w)throw Error('Enter Photo 2 coordinates first.');window.open(googleMapsUrl(w,g),'_blank','noopener');},
   kml:()=>{const k=kml();if(k)save(new Blob([k],{type:'application/vnd.google-earth.kml+xml'}),name()+'.kml');},
   kmz:()=>{const k=kml();if(k)save(zip('doc.kml',k),name()+'.kmz');},
@@ -8910,7 +8914,7 @@ async function run(a){
     if(la.includes(',')){const[x,y]=la.split(',');$('egLa').value=x.trim();$('egLo').value=y.trim();}
     say('Scanning Satellite, Villages, Route & QR…','#0b3d63');
     await act[a]();
-    if(a==='x'||a==='ai'||a==='master')return;
+    if(a==='x'||a==='ai'||a==='master'||a==='png'||a==='pngzip')return;
     const m=[];
     if(!work())m.push('Photo 2 coordinates missing');
     if(!gpc())m.push('GP point optional — click Auto-Locate GP for route');
@@ -10284,6 +10288,7 @@ document.addEventListener('input',e=>{
 
 /* 9. Autonomous Self-Diagnostic Health Flag & v119 Live GIS Bridge */
 window.__egGisBridge={work,gpc,SL,pt,dist,brg,fm,fetchDynamicElevation,saveGpPin,getSavedGpPin,route,reverseGeocode,fetchNearbyVillages,build,QR,zip,save,dataUrlToBytes,buildMultiPagePdfBlob,renderPage2GisCanvas,renderPage3AuditCanvas:()=>window.__v119RenderPage3?window.__v119RenderPage3():null,googleMapsUrl,applyMasterToSlot2,saveMasterOverride,getMasterOverride,getPhoto2Sig,refreshEvidenceTablesLive,val,esc};
+window.__egGisExport={build,png,save,name,val};
 window.__egGisReady={version:'v119-ENT',openModal:openMasterModal,openReport:()=>{$('egR').style.display='block';run('build');},scan:()=>window.__egAutonomousScan(true)};
 
 // Restore saved manual GPS Master on boot & trigger initial autonomous scan
@@ -10829,6 +10834,8 @@ $('enterpriseRestoreInput')?.addEventListener('change',async e=>{
       <span>Enterprise Tools</span>
       <span id="uearsNetPill" class="uears-net-pill"><span class="uears-net-dot"></span><span id="uearsNetText">Online</span></span>
     </div>
+    <button type="button" id="uearsDockAllPngBtn" role="menuitem">🖼️ Download ALL A4 PNGs (1-Click)</button>
+    <button type="button" id="uearsDockAllPngZipBtn" role="menuitem">📦 Download ALL A4 PNGs (ZIP)</button>
     <button type="button" id="uearsVaultBtn" role="menuitem">💾 Project Vault &amp; Diagnostics</button>
   </div>
   <button type="button" id="uearsDockToggle" aria-expanded="false" aria-controls="uearsDockMenu">
@@ -12761,6 +12768,508 @@ $('enterpriseRestoreInput')?.addEventListener('change',async e=>{
       $('v119SmartLinkModal')?.classList.remove('is-open');
     }
   });
+})();
+</script>
+
+
+<!-- UEARS Autonomous All-Pages A4 PNG + ZIP Exporter -->
+<script id="uears-all-png-js">
+(() => {
+  'use strict';
+  if (window.__uearsAllPngInstalled) return;
+  window.__uearsAllPngInstalled = true;
+
+  const A4_W = 2480;
+  const A4_H = 3508;
+  const $ = id => document.getElementById(id);
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const tileDataCache = new Map();
+  let h2cPromise = null;
+  let exportRunning = false;
+
+  function notify(msg, type = 'info', ms = 4200, statusElId = '') {
+    try {
+      const m = $('egM');
+      if (m) {
+        m.textContent = msg;
+        m.style.color = type === 'err' ? '#b91c1c' : type === 'warn' ? '#b45309' : type === 'ok' ? '#15803d' : '#0b3d63';
+      }
+      if (statusElId) {
+        const s = $(statusElId);
+        if (s) s.textContent = msg;
+      }
+      if (window.UEARS_TOAST) {
+        window.UEARS_TOAST(msg, type === 'err' ? 'warn' : type === 'ok' ? 'ok' : 'info', ms);
+      }
+    } catch (_) {}
+  }
+
+  function safeSaveBlob(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      try { a.remove(); } catch (_) {}
+      URL.revokeObjectURL(url);
+    }, 3500);
+  }
+
+  function getBaseFileName() {
+    const st = (typeof window.__egState === 'function' ? window.__egState() : {}) || {};
+    const rawWid = (st.workId || $('workId')?.value || 'report').trim();
+    const rawGp = (st.gp || $('gp')?.value || '').trim();
+    const clean = s => String(s || '').replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 48);
+    const w = clean(rawWid) || 'report';
+    const g = clean(rawGp);
+    return ('Work_' + w + (g ? '_' + g : '')).slice(0, 90);
+  }
+
+  function buildStoredZip(files) {
+    const enc = new TextEncoder();
+    const crcTable = new Uint32Array(256);
+    for (let i = 0; i < 256; i++) {
+      let c = i;
+      for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      crcTable[i] = c >>> 0;
+    }
+    const crc32 = buf => {
+      let c = 0xFFFFFFFF;
+      for (let i = 0; i < buf.length; i++) c = crcTable[(c ^ buf[i]) & 0xFF] ^ (c >>> 8);
+      return (c ^ 0xFFFFFFFF) >>> 0;
+    };
+    const parts = [];
+    const centrals = [];
+    let offset = 0;
+    for (const f of files) {
+      const nb = enc.encode(f.name);
+      const db = f.bytes;
+      const crc = crc32(db);
+      const lfh = new Uint8Array(30 + nb.length);
+      const lv = new DataView(lfh.buffer);
+      lv.setUint32(0, 0x04034b50, true);
+      lv.setUint16(4, 20, true);
+      lv.setUint16(6, 0x0800, true);
+      lv.setUint16(8, 0, true);
+      lv.setUint32(14, crc, true);
+      lv.setUint32(18, db.length, true);
+      lv.setUint32(22, db.length, true);
+      lv.setUint16(26, nb.length, true);
+      lfh.set(nb, 30);
+      parts.push(lfh, db);
+
+      const cdh = new Uint8Array(46 + nb.length);
+      const cv = new DataView(cdh.buffer);
+      cv.setUint32(0, 0x02014b50, true);
+      cv.setUint16(4, 20, true);
+      cv.setUint16(6, 20, true);
+      cv.setUint16(8, 0x0800, true);
+      cv.setUint16(10, 0, true);
+      cv.setUint32(16, crc, true);
+      cv.setUint32(20, db.length, true);
+      cv.setUint32(24, db.length, true);
+      cv.setUint16(28, nb.length, true);
+      cv.setUint32(42, offset, true);
+      cdh.set(nb, 46);
+      centrals.push(cdh);
+      offset += lfh.length + db.length;
+    }
+    const cdSize = centrals.reduce((s, a) => s + a.length, 0);
+    const eocd = new Uint8Array(22);
+    const ev = new DataView(eocd.buffer);
+    ev.setUint32(0, 0x06054b50, true);
+    ev.setUint16(8, files.length, true);
+    ev.setUint16(10, files.length, true);
+    ev.setUint32(12, cdSize, true);
+    ev.setUint32(16, offset, true);
+    return new Blob([...parts, ...centrals, eocd], { type: 'application/zip' });
+  }
+
+  function ensureHtml2Canvas() {
+    if (window.html2canvas) return Promise.resolve(window.html2canvas);
+    if (h2cPromise) return h2cPromise;
+    h2cPromise = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      let done = false;
+      const timer = setTimeout(() => {
+        if (!done) { done = true; h2cPromise = null; reject(new Error('html2canvas load timeout')); }
+      }, 9000);
+      s.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+      s.crossOrigin = 'anonymous';
+      s.onload = () => {
+        if (!done) { done = true; clearTimeout(timer); resolve(window.html2canvas); }
+      };
+      s.onerror = () => {
+        if (!done) { done = true; clearTimeout(timer); h2cPromise = null; reject(new Error('html2canvas offline/blocked')); }
+      };
+      document.head.appendChild(s);
+    });
+    return h2cPromise;
+  }
+
+  async function fetchAsDataUrl(url, timeoutMs = 3500) {
+    if (!url || !/^https?:\/\//i.test(url)) return null;
+    if (tileDataCache.has(url)) return tileDataCache.get(url);
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const t = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+    try {
+      const resp = await fetch(url, { mode: 'cors', cache: 'force-cache', signal: ctrl ? ctrl.signal : undefined });
+      if (!resp.ok) { tileDataCache.set(url, null); return null; }
+      const blob = await resp.blob();
+      const dataUrl = await new Promise((res, rej) => {
+        const fr = new FileReader();
+        fr.onload = () => res(fr.result);
+        fr.onerror = rej;
+        fr.readAsDataURL(blob);
+      });
+      tileDataCache.set(url, dataUrl);
+      return dataUrl;
+    } catch (_) {
+      tileDataCache.set(url, null);
+      return null;
+    } finally {
+      if (t) clearTimeout(t);
+    }
+  }
+
+  async function preloadExternalImages(el) {
+    const urls = new Set();
+    el.querySelectorAll('image').forEach(im => {
+      const u = im.getAttribute('href') || im.getAttributeNS('http://www.w3.org/1999/xlink', 'href') || '';
+      if (/^https?:\/\//i.test(u)) urls.add(u);
+    });
+    el.querySelectorAll('img').forEach(im => {
+      const u = im.getAttribute('src') || '';
+      if (/^https?:\/\//i.test(u)) urls.add(u);
+    });
+    if (!urls.size) return;
+    await Promise.allSettled([...urls].slice(0, 48).map(u => fetchAsDataUrl(u, 3500)));
+  }
+
+  function fitToA4Canvas(srcCanvas) {
+    const out = document.createElement('canvas');
+    out.width = A4_W;
+    out.height = A4_H;
+    const g = out.getContext('2d');
+    g.fillStyle = '#ffffff';
+    g.fillRect(0, 0, A4_W, A4_H);
+    const k = Math.min(A4_W / Math.max(1, srcCanvas.width), A4_H / Math.max(1, srcCanvas.height));
+    const dw = srcCanvas.width * k;
+    const dh = srcCanvas.height * k;
+    g.drawImage(srcCanvas, (A4_W - dw) / 2, (A4_H - dh) / 2, dw, dh);
+    return out;
+  }
+
+  function canvasToPngBlob(cv) {
+    return new Promise((resolve, reject) => {
+      try {
+        cv.toBlob(b => {
+          if (b && b.size > 200) resolve(b);
+          else reject(new Error('Empty PNG blob'));
+        }, 'image/png');
+      } catch (err) {
+        reject(err);
+      }
+    });
+  }
+
+  async function capturePage1Report() {
+    if (typeof window.__egBuildPage1Canvas !== 'function') {
+      throw new Error('Page 1 high-res report builder unavailable.');
+    }
+    const cv = await window.__egBuildPage1Canvas();
+    if (!cv) throw new Error('Page 1 report canvas returned empty.');
+    const a4 = (cv.width === A4_W && cv.height === A4_H) ? cv : fitToA4Canvas(cv);
+    return canvasToPngBlob(a4);
+  }
+
+  function patchCloneForH2C(clonedDoc, stripAllExternal = false) {
+    // 1. Preserve NoteCam photo aspect ratio cleanly (matches existing GIS exporter fix)
+    clonedDoc.querySelectorAll('.egP img[src]').forEach(m => {
+      const src = m.getAttribute('src') || '';
+      if (stripAllExternal && /^https?:\/\//i.test(src)) {
+        const ph = clonedDoc.createElement('div');
+        ph.style.cssText = 'width:110mm;height:48mm;flex:none;border:1px solid #cbd5e1;background:#f1f5f9;display:flex;align-items:center;justify-content:center;color:#475569;font-size:8pt';
+        ph.textContent = 'External image omitted (CORS)';
+        m.replaceWith(ph);
+        return;
+      }
+      const x = clonedDoc.createElement('div');
+      x.style.cssText = 'width:110mm;height:48mm;flex:none;border:1px solid #cbd5e1;background:#eef2f6 url("' + src + '") center/contain no-repeat';
+      m.replaceWith(x);
+    });
+
+    // 2. Replace external SVG <image> tiles with CORS-safe inlined data URLs (or remove failed ones so canvas is never tainted)
+    clonedDoc.querySelectorAll('image').forEach(im => {
+      const u = im.getAttribute('href') || im.getAttributeNS('http://www.w3.org/1999/xlink', 'href') || '';
+      if (!/^https?:\/\//i.test(u)) return;
+      const cached = !stripAllExternal ? tileDataCache.get(u) : null;
+      if (cached) {
+        im.setAttribute('href', cached);
+        try { im.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', cached); } catch (_) {}
+      } else {
+        im.remove();
+      }
+    });
+
+    // 3. Replace external <img> tags with cached data URLs (or remove if CORS failed)
+    clonedDoc.querySelectorAll('img').forEach(im => {
+      const u = im.getAttribute('src') || '';
+      if (!/^https?:\/\//i.test(u)) return;
+      const cached = !stripAllExternal ? tileDataCache.get(u) : null;
+      if (cached) {
+        im.setAttribute('src', cached);
+      } else if (stripAllExternal || tileDataCache.get(u) === null) {
+        im.style.visibility = 'hidden';
+      }
+    });
+  }
+
+  async function captureDomElementA4(el, fallbackCanvasFn = null) {
+    // Attempt 1 & 2: html2canvas (CORS-safe inlined tiles first, then strip-external retry)
+    try {
+      const h2c = await ensureHtml2Canvas();
+      await preloadExternalImages(el);
+      for (const strip of [false, true]) {
+        try {
+          const c = await h2c(el, {
+            scale: 3.125,
+            useCORS: true,
+            allowTaint: false,
+            backgroundColor: '#ffffff',
+            logging: false,
+            onclone: d => patchCloneForH2C(d, strip)
+          });
+          if (c && c.width > 100 && c.height > 100) {
+            const a4 = fitToA4Canvas(c);
+            const blob = await canvasToPngBlob(a4);
+            return { blob, usedFallback: false };
+          }
+        } catch (_) {
+          // try next attempt (strip external or native fallback)
+        }
+      }
+    } catch (_) {
+      // html2canvas unavailable / offline — fall through to native renderer if present
+    }
+
+    // Attempt 3: Native canvas fallback (guaranteed offline/CORS-proof in v119 Live GIS PWA)
+    if (typeof fallbackCanvasFn === 'function') {
+      const fc = await fallbackCanvasFn();
+      if (fc && fc.width > 50 && fc.height > 50) {
+        const a4 = fitToA4Canvas(fc);
+        const blob = await canvasToPngBlob(a4);
+        return { blob, usedFallback: true };
+      }
+    }
+    throw new Error('Could not capture page (offline or blocked image CORS).');
+  }
+
+  async function waitFrames(ms = 160) {
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    if (ms > 0) await sleep(ms);
+  }
+
+  async function captureGisScanPages(baseName, statusElId) {
+    const egR = $('egR');
+    const exp = window.__egGisExport;
+    const savedStyle = egR ? egR.style.cssText : '';
+    const wasHidden = egR ? getComputedStyle(egR).display === 'none' : true;
+    const pages = [];
+
+    try {
+      if (exp && typeof exp.build === 'function') {
+        notify('⏳ Preparing Satellite Map, Villages, Route & QR…', 'info', 4000, statusElId);
+        try {
+          await exp.build(false);
+        } catch (_) {
+          // Keep going with whatever DOM / native fallback exists
+        }
+      }
+      if (egR && wasHidden) {
+        egR.style.cssText = 'display:block;position:fixed;left:-14000px;top:0;width:210mm;min-height:297mm;visibility:hidden;pointer-events:none;z-index:-1;background:#ffffff;overflow:visible;';
+      }
+      await waitFrames(180);
+
+      const domPages = egR ? [...egR.querySelectorAll('.eg')] : [];
+      const fallbacks = [
+        typeof window.__v119RenderPage2 === 'function' ? window.__v119RenderPage2 : null,
+        typeof window.__v119RenderPage3 === 'function' ? window.__v119RenderPage3 : null
+      ];
+      const labels = [
+        'Page2_GIS_Map.png',
+        'Page3_Photo_Evidence.png'
+      ];
+      const totalTargets = Math.max(domPages.length, (fallbacks[0] ? 1 : 0) + (fallbacks[1] ? 1 : 0));
+
+      for (let i = 0; i < totalTargets; i++) {
+        const label = labels[i] || ('Page' + (i + 2) + '_GIS_Extra.png');
+        const humanPage = i + 2;
+        const humanTotal = totalTargets + 1;
+        notify('⏳ Rendering A4 PNG ' + humanPage + '/' + humanTotal + ' (' + (i === 0 ? 'GIS Satellite Map & QR' : i === 1 ? 'Photo Evidence & EXIF' : 'Extra GIS Page') + ')…', 'info', 4000, statusElId);
+        try {
+          let res;
+          if (domPages[i]) {
+            res = await captureDomElementA4(domPages[i], fallbacks[i] || null);
+          } else if (fallbacks[i]) {
+            const fc = await fallbacks[i]();
+            res = { blob: await canvasToPngBlob(fitToA4Canvas(fc)), usedFallback: true };
+          }
+          if (res && res.blob) {
+            pages.push({ name: baseName + '_' + label, blob: res.blob, usedFallback: res.usedFallback });
+          }
+        } catch (err) {
+          console.warn('[UEARS All-PNG] GIS page failed:', i + 1, err);
+        }
+      }
+    } finally {
+      if (egR && wasHidden) {
+        egR.style.cssText = savedStyle;
+      }
+    }
+    return pages;
+  }
+
+  async function captureDossierPages(baseName, statusElId) {
+    const modal = $('uearsDossierModal');
+    if (!modal) return [];
+    const savedClass = modal.className;
+    const savedStyle = modal.style.cssText;
+    const wasOpen = modal.classList.contains('is-open');
+    const pages = [];
+
+    try {
+      if (!wasOpen) {
+        modal.classList.add('is-open');
+        modal.style.cssText = 'display:block;position:fixed;left:-14000px;top:0;width:210mm;visibility:hidden;pointer-events:none;z-index:-1;background:#ffffff;overflow:visible;';
+      }
+      if (window.UEARS_360 && typeof window.UEARS_360.render === 'function' && !$('udPage2')?.innerHTML.trim()) {
+        try { window.UEARS_360.render(); } catch (_) {}
+      }
+      await waitFrames(180);
+
+      const p2 = $('udPage2');
+      const p3 = $('udPage3');
+      const targets = [];
+      if (p2) targets.push({ el: p2, label: 'Page2_360_Satellite.png', title: '360° Live Satellite Sheet' });
+      if (p3 && !p3.classList.contains('ud-hide')) targets.push({ el: p3, label: 'Page3_360_Audit.png', title: '360° Audit & Photo Sheet' });
+
+      for (let i = 0; i < targets.length; i++) {
+        notify('⏳ Rendering 360° Dossier PNG ' + (i + 2) + '/' + (targets.length + 1) + ' (' + targets[i].title + ')…', 'info', 4000, statusElId);
+        try {
+          const res = await captureDomElementA4(targets[i].el, null);
+          pages.push({ name: baseName + '_' + targets[i].label, blob: res.blob, usedFallback: res.usedFallback });
+        } catch (err) {
+          console.warn('[UEARS All-PNG] Dossier page failed:', targets[i].label, err);
+        }
+      }
+    } finally {
+      if (!wasOpen) {
+        modal.className = savedClass;
+        modal.style.cssText = savedStyle;
+      }
+    }
+    return pages;
+  }
+
+  function setBusyButtons(busy) {
+    const ids = ['btnDownloadAllPng', 'btnDownloadAllPngZip', 'uearsDockAllPngBtn', 'uearsDockAllPngZipBtn', 'udDownloadAllPng', 'udDownloadAllPngZip'];
+    ids.forEach(id => {
+      const b = $(id);
+      if (b) b.disabled = busy;
+    });
+    document.querySelectorAll('#egC button[data-a="png"], #egC button[data-a="pngzip"]').forEach(b => {
+      b.disabled = busy;
+    });
+  }
+
+  async function downloadAllA4Pngs(opts = {}) {
+    if (exportRunning) {
+      notify('⏳ PNG export already in progress…', 'warn', 2500);
+      return;
+    }
+    const asZip = Boolean(opts.asZip);
+    const source = opts.source || 'main';
+    const statusElId = source === 'dossier' ? 'udStatus' : '';
+    exportRunning = true;
+    setBusyButtons(true);
+
+    try {
+      if (document.fonts && document.fonts.ready) {
+        await Promise.race([document.fonts.ready, sleep(1800)]);
+      }
+      const base = getBaseFileName();
+      const captured = [];
+
+      // 1. Page 1: Official A4 Work Completion & Photo Report (Screenshot 1)
+      notify('⏳ Generating A4 PNG 1/3 (Page 1 Work Report)…', 'info', 4000, statusElId);
+      try {
+        const p1Blob = await capturePage1Report();
+        captured.push({ name: base + '_Page1_Report.png', blob: p1Blob, usedFallback: false });
+      } catch (err) {
+        console.warn('[UEARS All-PNG] Page 1 failed:', err);
+      }
+
+      // 2. Pages 2 & 3: Either 360° Master Dossier OR GIS Scan Copy (Screenshot 2)
+      const extraPages = source === 'dossier'
+        ? await captureDossierPages(base, statusElId)
+        : await captureGisScanPages(base, statusElId);
+      captured.push(...extraPages);
+
+      if (!captured.length) {
+        throw new Error('No A4 PNG pages could be generated. Use Print / Save PDF.');
+      }
+
+      const fallbackCount = captured.filter(p => p.usedFallback).length;
+
+      if (asZip) {
+        notify('📦 Packing ' + captured.length + ' A4 PNG pages into 1 ZIP…', 'info', 4000, statusElId);
+        const zipEntries = [];
+        for (const p of captured) {
+          zipEntries.push({ name: p.name, bytes: new Uint8Array(await p.blob.arrayBuffer()) });
+        }
+        const zipBlob = buildStoredZip(zipEntries);
+        const zipName = base + (source === 'dossier' ? '_360_ALL_A4_PNGs.zip' : '_ALL_A4_PNGs.zip');
+        safeSaveBlob(zipBlob, zipName);
+        notify('✅ Downloaded ' + captured.length + ' A4 PNG pages inside ' + zipName + (fallbackCount ? ' (offline-safe canvas used for ' + fallbackCount + ')' : ''), 'ok', 5500, statusElId);
+      } else {
+        for (let i = 0; i < captured.length; i++) {
+          notify('⬇ Downloading ' + (i + 1) + '/' + captured.length + ': ' + captured[i].name, 'info', 3500, statusElId);
+          safeSaveBlob(captured[i].blob, captured[i].name);
+          if (i < captured.length - 1) await sleep(850);
+        }
+        notify('✅ Downloaded all ' + captured.length + ' A4 PNG pages (Page 1 Report + GIS Pages)!' + (fallbackCount ? ' · Offline-safe engine used for ' + fallbackCount + ' page(s).' : ' If browser blocks multi-download, click "📦 PNGs ZIP".'), 'ok', 6500, statusElId);
+      }
+      return { count: captured.length, names: captured.map(c => c.name), asZip, fallbackCount };
+    } catch (err) {
+      notify('⚠ PNG Export Error: ' + (err && err.message ? err.message : err) + ' — Try "📦 PNGs ZIP" or Print / Save PDF.', 'err', 7000, statusElId);
+      throw err;
+    } finally {
+      exportRunning = false;
+      setBusyButtons(false);
+    }
+  }
+
+  window.__uearsDownloadAllPng = downloadAllA4Pngs;
+
+  function wireBtn(id, opts) {
+    const b = $(id);
+    if (!b || b.dataset.uearsAllPngBound) return;
+    b.dataset.uearsAllPngBound = '1';
+    b.addEventListener('click', () => {
+      downloadAllA4Pngs(opts).catch(() => {});
+    });
+  }
+
+  wireBtn('btnDownloadAllPng', { asZip: false, source: 'main' });
+  wireBtn('btnDownloadAllPngZip', { asZip: true, source: 'main' });
+  wireBtn('uearsDockAllPngBtn', { asZip: false, source: 'main' });
+  wireBtn('uearsDockAllPngZipBtn', { asZip: true, source: 'main' });
+  wireBtn('udDownloadAllPng', { asZip: false, source: 'dossier' });
+  wireBtn('udDownloadAllPngZip', { asZip: true, source: 'dossier' });
 })();
 </script>
 
