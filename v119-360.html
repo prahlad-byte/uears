@@ -7848,6 +7848,23 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('uearsAI3').class
 .egH{display:flex;align-items:center;gap:3mm}.egH img{height:16mm;object-fit:contain}.egH div{flex:1}
 .egP{display:flex;align-items:flex-start;gap:4mm;min-height:48mm;margin-bottom:2.8mm;break-inside:avoid}.egP>div{min-width:0}.egP table{font-size:8pt;line-height:1.2}.egP img{width:110mm;height:48mm;flex:none;object-fit:contain;background:#eef2f6;border:1px solid #cbd5e1}
 .eg-qr-strip{display:flex;align-items:center;gap:10px;margin-top:2.5mm;padding:2.2mm 3mm;border:1.5px solid #0b3d63;border-radius:6px;background:#f8fbff}
+
+.eg-exif-pill{display:inline-block;margin-left:3px;padding:0.5px 4px;border-radius:3px;font-size:6.6pt;font-weight:700;vertical-align:middle;line-height:1.25}
+.eg-exif-pill.bin{background:#dcfce7;color:#14532d;border:1px solid #86efac}
+.eg-exif-pill.ocr{background:#e0f2fe;color:#075985;border:1px solid #7dd3fc}
+.eg-exif-map{display:inline-block;margin-left:4px;font-size:6.8pt;font-weight:700;color:#0b3d63;text-decoration:none;border-bottom:1px dotted #0b3d63}
+.eg-nav-strip{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:2mm;padding:1.8mm 2.4mm;background:linear-gradient(90deg,#f0fdf4,#eff6ff);border:1.2px solid #0f766e;border-radius:5px}
+.eg-nav-btn{display:inline-flex;align-items:center;gap:3px;padding:2.5px 7px;border-radius:4px;font-size:7.6pt;font-weight:700;text-decoration:none;border:1px solid #0f766e;color:#fff;background:#0f766e;cursor:pointer;line-height:1.3}
+.eg-nav-btn.drive{background:#166534;border-color:#166534}
+.eg-nav-btn.route{background:#0b3d63;border-color:#0b3d63}
+.eg-nav-btn.sat{background:#fff;color:#0b3d63;border-color:#0b3d63}
+.eg-nav-btn.wa{background:#15803d;border-color:#15803d}
+.eg-nav-plus{font-family:monospace;font-size:7.8pt;font-weight:800;color:#0b3d63;background:#fff;border:1px solid #93c5fd;border-radius:4px;padding:2px 6px;text-decoration:none}
+.eg-hab-tbl{width:100%;border-collapse:collapse;font-size:7.4pt;margin-top:1.5mm}
+.eg-hab-tbl th,.eg-hab-tbl td{border:1px solid #94a3b8;padding:0.75mm 1.5mm;text-align:left;vertical-align:middle}
+.eg-hab-tbl th{background:#0b3d63;color:#fff;font-size:7.1pt}
+.eg-hab-tbl tr.hq-row td{background:#fef9c3;font-weight:700;color:#713f12}
+@media print{.eg-nav-btn.no-print{display:none!important}}
 .eg-qr-box{width:26mm;height:26mm;flex-shrink:0;background:#fff;padding:1.2mm;border:1px solid #cbd5e1;border-radius:4px;display:flex;align-items:center;justify-content:center}
 .eg-qr-box svg{width:100%;height:100%;margin:0!important;display:block}
 .eg-qr-meta{flex:1;font-size:8.5pt;line-height:1.38;color:#0f172a}
@@ -7945,7 +7962,10 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('uearsAI3').class
     <button type="button" data-a="print">🖨️ Print / Save PDF</button>
     <button type="button" data-a="png" style="background:#166534;color:#fff;border-color:#166534;font-weight:700" title="Download Page 1 Work Report + GIS Page 1 (Satellite/QR) + GIS Page 2 (Photo Evidence) as 300 DPI A4 PNGs">⬇ Download ALL Pages (A4 PNG)</button>
     <button type="button" data-a="pngzip" style="background:#0f766e;color:#fff;border-color:#0f766e;font-weight:700" title="Bundle ALL A4 PNG pages inside 1 ZIP file (never blocked by browser multi-download)">📦 All PNGs (ZIP)</button>
-    <button type="button" data-a="gm">🗺️ Google Maps</button>
+    <button type="button" data-a="nav" style="background:#166534;color:#fff;border-color:#166534;font-weight:700" title="Launch Live Turn-by-Turn Google Maps Navigation straight to the Work Site">🚗 Navigate</button>
+    <button type="button" data-a="gm" title="Open GP HQ → Work Site route on Google Maps">🗺️ HQ→Work Route</button>
+    <button type="button" data-a="sharenav" style="background:#0f766e;color:#fff;border-color:#0f766e;font-weight:700" title="Share Work GPS, Plus Code, HQ Distance &amp; Navigation Link on WhatsApp">📲 Share Nav</button>
+    <button type="button" data-a="copygps" title="Copy Work GPS + Plus Code + Navigation Link">📋 Copy GPS</button>
     <button type="button" data-a="kml">KML</button>
     <button type="button" data-a="kmz">KMZ (Earth Pro)</button>
     <button type="button" data-a="ai">✦ Autonomous View</button>
@@ -8311,23 +8331,110 @@ const QR=(()=>{
 function exif(b){
   const v=new DataView(b),o={};
   try{
-    if(v.getUint16(0)!==0xFFD8)return o;
+    if(v.byteLength<12||v.getUint16(0)!==0xFFD8)return o;
     for(let p=2;p<v.byteLength-10;p+=2+v.getUint16(p+2)){
       if(v.getUint16(p)!==0xFFE1||v.getUint32(p+4)!==0x45786966)continue;
       const t=p+10,le=v.getUint16(t)===0x4949,u2=a=>v.getUint16(t+a,le),u4=a=>v.getUint32(t+a,le);
-      const dir=a=>{const m={};for(let i=0,n=u2(a);i<n;i++){const e=a+2+i*12;m[u2(e)]=e;}return m;};
-      const d=dir(u4(4)),rat=(e,i)=>{const q=u4(e+8)+i*8;return u4(q)/u4(q+4);};
-      if(d[0x8769]){const x=dir(u4(d[0x8769]+8));if(x[0x9003])o.time=String.fromCharCode(...new Uint8Array(b,t+u4(x[0x9003]+8),19));}
+      const dir=a=>{const m={};for(let i=0,n=u2(a);i<n;i++){const e=a+2+i*12;if(t+e+12<=v.byteLength)m[u2(e)]=e;}return m;};
+      const readAscii=(e)=>{const cnt=Math.min(u4(e+4),32),off=cnt<=4?e+8:u4(e+8);let s='';for(let i=0;i<cnt;i++){const ch=v.getUint8(t+off+i);if(!ch)break;s+=String.fromCharCode(ch);}return s.trim();};
+      const d=dir(u4(4)),rat=(e,i)=>{const q=u4(e+8)+i*8;if(t+q+8>v.byteLength)return 0;const den=u4(q+4);return den?u4(q)/den:0;};
+      if(d[0x8769]){
+        const x=dir(u4(d[0x8769]+8));
+        if(x[0x9003])o.time=readAscii(x[0x9003]);
+        else if(x[0x9004])o.time=readAscii(x[0x9004]);
+      }
+      if(!o.time&&d[0x0132])o.time=readAscii(d[0x0132]);
       if(d[0x8825]){
         const g=dir(u4(d[0x8825]+8));
         const deg=(e,r)=>(rat(e,0)+rat(e,1)/60+rat(e,2)/3600)*(r&&/[SW]/.test(String.fromCharCode(v.getUint8(t+r+8)))?-1:1);
-        if(g[2]&&g[4]){o.lat=deg(g[2],g[1]);o.lng=deg(g[4],g[3]);}
+        if(g[2]&&g[4]){const la=deg(g[2],g[1]),ln=deg(g[4],g[3]);if(Number.isFinite(la)&&Number.isFinite(ln)&&(Math.abs(la)>0.001||Math.abs(ln)>0.001)){o.lat=la;o.lng=ln;}}
       }
       break;
     }
   }catch(_){}
   return o;
 }
+
+/* Pure-JS Open Location Code (Google Plus Code, 10-char) for easy rural pin sharing */
+function egPlusCode(lat,lng){
+  try{
+    if(typeof window.UEARS_PLUS_CODE==='function')return window.UEARS_PLUS_CODE(lat,lng);
+    const A='23456789CFGHJMPQRVWX';
+    let la=Math.min(Math.max(Number(lat),-90),90)+90;
+    let lo=Number(lng);while(lo<-180)lo+=360;while(lo>=180)lo-=360;lo+=180;
+    if(la>=180)la=179.999999;
+    let code='',res=20;
+    for(let i=0;i<5;i++){
+      const d1=Math.floor(la/res),d2=Math.floor(lo/res);
+      la-=d1*res;lo-=d2*res;
+      code+=A[Math.min(19,Math.max(0,d1))]+A[Math.min(19,Math.max(0,d2))];
+      res/=20;
+      if(i===3)code+='+';
+    }
+    return code;
+  }catch(_){return '';}
+}
+
+/* Autonomous EXIF Resolver: Binary JPEG EXIF first -> left-side NoteCam capture stamp fallback */
+function resolveExifMeta(v,rawExif){
+  const rx=rawExif||{};
+  const slotPt=pt(v?.latitude,v?.longitude);
+  const timeInfo=rx.time
+    ? {text:rx.time,source:'Embedded EXIF',isBinary:true}
+    : (v?.time?{text:v.time,source:'NoteCam Auto-OCR · EXIF stripped',isBinary:false}:{text:'Not available',source:'',isBinary:false});
+  const gpsInfo=(rx.lat!=null&&rx.lng!=null)
+    ? {text:rx.lat.toFixed(6)+', '+rx.lng.toFixed(6),pt:{lat:rx.lat,lng:rx.lng},source:'Embedded EXIF',isBinary:true}
+    : (slotPt?{text:slotPt.lat.toFixed(6)+', '+slotPt.lng.toFixed(6),pt:slotPt,source:'NoteCam Auto-OCR · EXIF stripped',isBinary:false}:{text:'Not available',pt:null,source:'',isBinary:false});
+  return {time:timeInfo,gps:gpsInfo};
+}
+
+function renderExifTimeHtml(info){
+  if(!info||!info.source)return 'Not available';
+  const cls=info.isBinary?'bin':'ocr';
+  return esc(info.text)+'<span class="eg-exif-pill '+cls+'">'+esc(info.isBinary?'EXIF':'NoteCam OCR')+'</span>';
+}
+
+function renderExifGpsHtml(info){
+  if(!info||!info.source||!info.pt)return 'Not available';
+  const cls=info.isBinary?'bin':'ocr';
+  const nav='https://www.google.com/maps/dir/?api=1&destination='+info.pt.lat.toFixed(6)+','+info.pt.lng.toFixed(6)+'&travelmode=driving';
+  return esc(info.text)+'<span class="eg-exif-pill '+cls+'">'+esc(info.isBinary?'EXIF':'NoteCam OCR')+'</span>'
+    +'<a class="eg-exif-map no-print" href="'+esc(nav)+'" target="_blank" rel="noopener noreferrer" title="Navigate to exact capture GPS">📍Map</a>';
+}
+
+function visitorNavUrl(w){
+  if(!w)return '';
+  return `https://www.google.com/maps/dir/?api=1&destination=${w.lat.toFixed(6)},${w.lng.toFixed(6)}&travelmode=driving`;
+}
+function sat3dUrl(w){
+  if(!w)return '';
+  return `https://www.google.com/maps/@${w.lat.toFixed(6)},${w.lng.toFixed(6)},18z/data=!3m1!1e3`;
+}
+function earthWebUrl(w){
+  if(!w)return '';
+  return `https://earth.google.com/web/@${w.lat.toFixed(6)},${w.lng.toFixed(6)},500a,350d,35y,0h,45t,0r`;
+}
+function buildVisitorShareText(w,g,rt,habList){
+  if(!w)return '';
+  const pc=egPlusCode(w.lat,w.lng);
+  const km=val('egRd')||(rt&&rt.km)||'';
+  const distLine=g?('GP HQ → Work: '+fm(dist(g,w))+' straight'+(km?' | '+km+' km road'+(rt?.min?' (~'+rt.min+' min)':''):'')+' | Dir: '+brg(g,w)):'';
+  const near=(habList&&habList.length)?('Nearest Habitation: '+habList[0].name+' ('+(dist(w,habList[0])/1000).toFixed(2)+' km)'):'';
+  return [
+    '🛰️ *UEARS Work Site Location Guide*',
+    'Work ID: '+(val('workId')||'N/A'),
+    'GP / Mandal: '+(val('gp')||'N/A')+' / '+(val('mandal')||'N/A'),
+    'Work: '+(val('workName')||'N/A'),
+    'GPS (WGS84): '+w.lat.toFixed(6)+', '+w.lng.toFixed(6),
+    pc?'Plus Code: '+pc:'',
+    distLine,
+    near,
+    '🚗 *Navigate Directly (Live Turn-by-Turn):* '+visitorNavUrl(w),
+    g?'🛣️ *GP HQ → Work Route:* '+googleMapsUrl(w,g):'',
+    '🛰️ *3D Satellite View:* '+sat3dUrl(w)
+  ].filter(Boolean).join('\n');
+}
+window.__egVisitorHelpers={egPlusCode,visitorNavUrl,sat3dUrl,earthWebUrl,buildVisitorShareText,resolveExifMeta};
 
 /* 5. Real Route (OSRM), Reverse Geocoding & Nearby Village Names (Nominatim + Overpass) */
 let routeCache={},geoCache={},villagesCache={};
@@ -8365,20 +8472,27 @@ async function reverseGeocode(w){
 
 async function fetchNearbyVillages(w){
   const k=w.lat.toFixed(4)+','+w.lng.toFixed(4);
-  if(villagesCache[k])return villagesCache[k];
+  if(villagesCache[k]){window.__egLastHabitations=villagesCache[k];return villagesCache[k];}
   try{
-    const q=`[out:json][timeout:6];node["place"~"village|hamlet|town|suburb|locality"](around:3500,${w.lat},${w.lng});out 12;`;
-    const resp=await fetchT('https://overpass-api.de/api/interpreter?data='+encodeURIComponent(q),7000);
+    const q=`[out:json][timeout:7];(node["place"~"village|hamlet|town|suburb|locality|isolated_dwelling"](around:6500,${w.lat},${w.lng});node["amenity"~"townhall|community_centre"](around:6500,${w.lat},${w.lng});node["office"~"government|administrative"](around:6500,${w.lat},${w.lng}););out 28;`;
+    const resp=await fetchT('https://overpass-api.de/api/interpreter?data='+encodeURIComponent(q),7500);
     if(!resp.ok)return [];
     const j=await resp.json();
     const seen=new Set();
     const list=(j.elements||[]).map(el=>{
-      const name=(el.tags&&(el.tags['name:en']||el.tags.name||el.tags['name:te']))||'';
-      const te=(el.tags&&el.tags['name:te'])||'';
-      return {name:name.trim(),te:te.trim(),lat:el.lat,lng:el.lon,type:el.tags?.place||'village'};
-    }).filter(v=>v.name&&!seen.has(v.name.toLowerCase())&&seen.add(v.name.toLowerCase()));
-    list.sort((a,b)=>dist(w,a)-dist(w,b));
-    villagesCache[k]=list.slice(0,8);
+      const tg=el.tags||{};
+      const name=(tg['name:en']||tg.name||tg['name:te']||'').trim();
+      const te=(tg['name:te']||'').trim();
+      const isHq=/panchayat|sachivalayam|secretariat|gp office/i.test(name)||tg.amenity==='townhall'||tg.office==='government';
+      const rawType=isHq?'GP HQ':(tg.place||'habitation');
+      return {name,te,lat:el.lat,lng:el.lon,type:rawType,isHq};
+    }).filter(v=>v.name&&v.lat!=null&&v.lng!=null&&!seen.has(v.name.toLowerCase())&&seen.add(v.name.toLowerCase()));
+    list.sort((a,b)=>{
+      if(a.isHq!==b.isHq)return a.isHq?-1:1;
+      return dist(w,a)-dist(w,b);
+    });
+    villagesCache[k]=list.slice(0,10);
+    window.__egLastHabitations=villagesCache[k];
     return villagesCache[k];
   }catch(_){return [];}
 }
@@ -8595,23 +8709,39 @@ function mapSvg(w,g,rt,geo,villages,qrUrl){
 
   /* Plot detected nearby village names directly on the satellite map */
   let villageLabels='';
+  let habIdx=0;
   (villages||[]).forEach(v=>{
     const [vx,vy]=at(v);
-    if(vx<18||vx>620||vy<36||vy>305)return;
-    const lbl=v.te&&v.te!==v.name?`${v.name} (${v.te})`:v.name;
-    villageLabels+=`<g><circle cx="${vx.toFixed(1)}" cy="${vy.toFixed(1)}" r="3.5" fill="#fde047" stroke="#000" stroke-width="1.2"/>`
-      +`<text x="${(vx+6).toFixed(1)}" y="${(vy+3).toFixed(1)}" font-size="9.5" font-weight="700" fill="#fef08a" stroke="#000" stroke-width="2.6" paint-order="stroke">${esc(lbl)}</text></g>`;
+    if(vx<18||vx>615||vy<34||vy>304)return;
+    habIdx++;
+    const dk=(dist(w,v)/1000).toFixed(2)+' km';
+    const baseName=v.te&&v.te!==v.name?`${v.name} (${v.te})`:v.name;
+    const tag=v.isHq?'HQ: '+baseName:`H${habIdx} ${baseName} · ${dk}`;
+    const dotCol=v.isHq?'#fb923c':'#fde047';
+    villageLabels+=`<g><circle cx="${vx.toFixed(1)}" cy="${vy.toFixed(1)}" r="${v.isHq?5:3.8}" fill="${dotCol}" stroke="#000" stroke-width="1.3"/>`
+      +`<text x="${(vx+7).toFixed(1)}" y="${(vy+3).toFixed(1)}" font-size="8.8" font-weight="700" fill="${v.isHq?'#fed7aa':'#fef08a'}" stroke="#000" stroke-width="2.6" paint-order="stroke">${esc(tag)}</text></g>`;
   });
+  let hqDistBadge='';
+  if(g){
+    const [gx0,gy0]=at(g),[wx1,wy1]=at(w);
+    const mx=(gx0+wx1)/2,my=(gy0+wy1)/2;
+    if(Math.hypot(wx1-gx0,wy1-gy0)>58&&mx>55&&mx<585&&my>34&&my<295){
+      const dTxt='HQ→Work: '+fm(dist(g,w))+(val('egRd')||(rt&&rt.km)?' · '+(val('egRd')||rt.km)+' km road':'');
+      const bw=Math.min(230,Math.max(110,dTxt.length*5.3+14));
+      hqDistBadge=`<g><rect x="${(mx-bw/2).toFixed(1)}" y="${(my-10).toFixed(1)}" width="${bw.toFixed(1)}" height="17" rx="8.5" fill="#0b3d63" stroke="#38bdf8" stroke-width="1.3" opacity=".94"/>`
+        +`<text x="${mx.toFixed(1)}" y="${(my+1.5).toFixed(1)}" text-anchor="middle" font-size="8.6" font-weight="700" fill="#fff">${esc(dTxt)}</text></g>`;
+    }
+  }
 
   const villageTitle=(geo&&geo.village)?geo.village:(val('gp')||'Site');
   const qrMini=qrUrl?QR.svg(qrUrl,66):'';
-  const qrEmbedded=qrMini?`<g><rect x="6" y="316" width="70" height="70" rx="4" fill="#fff" stroke="#0b3d63" stroke-width="1.5"/>${qrMini.replace('<svg ','<svg x="8" y="318" ')}</g>`:'';
+  const qrEmbedded=qrMini?`<g><rect x="6" y="312" width="70" height="82" rx="4" fill="#fff" stroke="#0f766e" stroke-width="1.6"/>${qrMini.replace('<svg ','<svg x="8" y="314" ')}<text x="41" y="390" text-anchor="middle" font-size="6.4" font-weight="800" fill="#0f766e">SCAN TO NAVIGATE</text></g>`:'';
 
   return `<svg class="eg-map-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">`
     +`<rect width="640" height="400" fill="#1e293b"/>`
     +bg
     +(rt?path(rt.line,'#fff',7,'')+path(rt.line,'#7c3aed',4,''):'')
-    +(g?path([g,w],'#38bdf8',3,'8 5')+M(g,'#ef4444',val('egT')||'GP Point',-10):'')
+    +(g?path([g,w],'#38bdf8',3,'8 5')+hqDistBadge+M(g,'#ef4444','GP HQ: '+(val('gp')||val('egT')||'HQ'),-10):'')
     +villageLabels
     +(function(){
       const [wx0,wy0]=at(w),r100=100/gm;
@@ -8645,8 +8775,8 @@ function mapSvg(w,g,rt,geo,villages,qrUrl){
     +C(343,'Village: '+villageTitle+(val('mandal')?', '+val('mandal'):''))
     +C(356,val('workName'))
     +C(369,'Slot 2 GPS: '+w.lat.toFixed(6)+', '+w.lng.toFixed(6))
-    +C(382,g?'Straight '+(dist(g,w)/1000).toFixed(2)+' km | Road '+(km?km+' km'+(rt?.min?' ('+rt.min+'m)':''):'n/a'):'GP point not set (click Auto-Locate GP)')
-    +T(84,392,credit,8)
+    +C(382,(g?'HQ→Work '+(dist(g,w)/1000).toFixed(2)+' km'+(km?' ('+km+' km rd)':''):'GP HQ not set')+(egPlusCode(w.lat,w.lng)?' | '+egPlusCode(w.lat,w.lng):''))
+    +T(84,394,credit,7.6)
     +`</svg>`;
 }
 
@@ -8663,7 +8793,9 @@ async function build(autoGpIfMissing=false){
   const d=w&&g?fm(dist(g,w)):'Not available';
   const rt=(w&&g&&!val('egRd'))?await route(g,w):null;
   const km=val('egRd')||(rt&&rt.km);
-  const qrUrl=googleMapsUrl(w,g);
+  const qrUrl=visitorNavUrl(w);
+  const hqRouteUrl=googleMapsUrl(w,g);
+  const plusCodeTxt=w?egPlusCode(w.lat,w.lng):'';
   const qrSvgHtml=qrUrl?QR.svg(qrUrl,104):'';
   const mapHtml=mapSvg(w,g,rt,geo,villages,qrUrl);
 
@@ -8676,6 +8808,7 @@ async function build(autoGpIfMissing=false){
       return{src,x:exif(b),h};
     }catch(_){return{src,x:{}};}
   }));
+  window.__egLastExif=ev.map(e=>e.x||{});
   const dup=ev.some((a,i)=>a.h&&ev.findIndex(b=>b.h===a.h)!==i);
   const x=(ev[1]&&ev[1].x)||{},off=w&&x.lat!=null?dist(w,x):null;
   const logo=i=>$(i)&&$(i).getAttribute('src')?'<img src="'+$(i).src+'" alt="">':'';
@@ -8710,13 +8843,23 @@ async function build(autoGpIfMissing=false){
 
   window.__egLastScanData={w,g,rt,km,d,geo,villages,ev,qrUrl,auditHash,auditShort,auditQrPayload,villageNamesList,scannedAt:new Date().toLocaleString('en-IN')};
 
-  const qrStripHtml=qrUrl?`<div class="eg-qr-strip"><div class="eg-qr-box" title="Live Google Maps Satellite & Route QR">${qrSvgHtml}<div style="font-size:6.5pt;text-align:center;font-weight:700;color:#0b3d63;margin-top:2px">Google Maps QR</div></div><div class="eg-qr-meta"><div><b>Autonomous GIS &amp; Social Audit Verification Copy</b></div><div><b>Detected Village (ఊరు):</b> ${esc(geo?.village||val('gp'))} &nbsp;|&nbsp; <b>Mandal:</b> ${esc(geo?.mandal||val('mandal'))} &nbsp;|&nbsp; <b>District:</b> ${esc(geo?.district||val('district'))}</div><div><b>Slot 2 GPS:</b> ${w.lat.toFixed(6)}, ${w.lng.toFixed(6)} &nbsp;|&nbsp; <b>Route:</b> ${g?(km?km+' km (Road) / ':'')+d+' (Straight)':'Work Site Pin Only'}</div><div style="margin-top:3px;padding:3px 6px;background:#ecfdf5;border:1px solid #86efac;border-radius:4px;color:#14532d;font-size:7.8pt"><b>🛡️ Tamper-Proof Audit Seal (SHA-256):</b> <code>${auditShort}</code> &nbsp;|&nbsp; <b>P2 Photo Hash:</b> <code>${(ev[1]?.h||'N/A').slice(0,12).toUpperCase()}</code></div></div><div class="eg-qr-box" title="Social Audit Tamper-Proof Verification QR" style="border-color:#15803d">${auditQrSvg}<div style="font-size:6.5pt;text-align:center;font-weight:700;color:#15803d;margin-top:2px">Audit Seal QR</div></div></div>`:'';
+  const qrStripHtml=qrUrl?`<div class="eg-qr-strip"><div class="eg-qr-box" title="Scan to launch Turn-by-Turn Google Maps Navigation from your location" style="border-color:#0f766e">${qrSvgHtml}<div style="font-size:6pt;text-align:center;font-weight:800;color:#0f766e;margin-top:1px">Scan to Navigate</div></div><div class="eg-qr-meta"><div><b>Autonomous GIS &amp; Easy Visitor Navigation Copy</b></div><div><b>Village / GP HQ:</b> ${esc(geo?.village||val('gp'))} &nbsp;|&nbsp; <b>Mandal:</b> ${esc(geo?.mandal||val('mandal'))} &nbsp;|&nbsp; <b>District:</b> ${esc(geo?.district||val('district'))}</div><div><b>Work GPS:</b> ${w.lat.toFixed(6)}, ${w.lng.toFixed(6)}${plusCodeTxt?' &nbsp;|&nbsp; <b>Plus Code:</b> <code>'+esc(plusCodeTxt)+'</code>':''}</div><div><b>GP HQ → Work:</b> ${g?esc(d)+' aerial'+(km?' · '+esc(km)+' km road'+(rt?.min?' (~'+rt.min+' min)':''):'')+' · '+esc(brg(g,w)):'Click Auto-Locate GP for HQ route'}</div><div class="eg-nav-strip"><a class="eg-nav-btn drive" href="${esc(qrUrl)}" target="_blank" rel="noopener noreferrer">🚗 Navigate to Work</a>${g?`<a class="eg-nav-btn route" href="${esc(hqRouteUrl)}" target="_blank" rel="noopener noreferrer">🛣️ HQ → Work Route</a>`:''}<a class="eg-nav-btn sat" href="${esc(sat3dUrl(w))}" target="_blank" rel="noopener noreferrer">🛰️ 3D Satellite</a><a class="eg-nav-btn sat" href="${esc(earthWebUrl(w))}" target="_blank" rel="noopener noreferrer">🌍 Earth 3D</a><button type="button" class="eg-nav-btn sat no-print" onclick="window.__egGisRunNavAction&&window.__egGisRunNavAction('copygps')">📋 Copy GPS</button><button type="button" class="eg-nav-btn wa no-print" onclick="window.__egGisRunNavAction&&window.__egGisRunNavAction('sharenav')">📲 Share Nav</button></div><div style="margin-top:2.5px;padding:2.5px 6px;background:#ecfdf5;border:1px solid #86efac;border-radius:4px;color:#14532d;font-size:7.3pt"><b>🛡️ Audit Seal (SHA-256):</b> <code>${auditShort}</code> &nbsp;|&nbsp; <b>P2 Hash:</b> <code>${(ev[1]?.h||'N/A').slice(0,12).toUpperCase()}</code></div></div><div class="eg-qr-box" title="Social Audit Tamper-Proof Verification QR" style="border-color:#15803d">${auditQrSvg}<div style="font-size:6pt;text-align:center;font-weight:700;color:#15803d;margin-top:1px">Audit Seal QR</div></div></div>`:'';
+
+  const habRowsHtml=(w&&(g||(villages&&villages.length)))?('<h2 style="margin-top:2mm;margin-bottom:1mm">GP Headquarters &amp; Habitations → Work Site Distance</h2><table class="eg-hab-tbl"><thead><tr><th style="width:28px">#</th><th>GP HQ / Habitation / Village</th><th style="width:62px">Type</th><th style="width:92px">From Work Site</th><th style="width:92px">From GP HQ</th><th style="width:76px">Dir to Work</th></tr></thead><tbody>'
+    +(g?'<tr class="hq-row"><td>HQ</td><td>'+esc((val('gp')||'Gram Panchayat')+' ('+(val('egT')||'GP HQ')+')')+'</td><td>GP HQ</td><td>'+esc(d)+(km?' / '+esc(km)+' km rd':'')+'</td><td>0 m (Origin)</td><td>'+esc(brg(g,w))+'</td></tr>':'')
+    +(villages||[]).slice(0,5).map((v,idx)=>{
+      const dw=fm(dist(v,w));
+      const dh=g?fm(dist(g,v)):'—';
+      const nm=v.te&&v.te!==v.name?v.name+' ('+v.te+')':v.name;
+      return '<tr><td>H'+(idx+1)+'</td><td>'+esc(nm)+'</td><td>'+esc(v.type||'habitation')+'</td><td>'+esc(dw)+'</td><td>'+esc(dh)+'</td><td>'+esc(brg(v,w))+'</td></tr>';
+    }).join('')
+    +'</tbody></table>'):'';
 
   $('egO').innerHTML='<section class="eg">'+head+'<h2>Work details &amp; Autonomous GIS Scan</h2>'
     +rows([['District / Mandal',(val('district')||geo?.district||'-')+' / '+(val('mandal')||geo?.mandal||'-')],['Gram Panchayat / Village',(val('gp')||'-')+' / '+(geo?.village||'Auto-detecting')],['Financial year / Work ID',(val('financialYear')||'-')+' | '+(val('workId')||'-')],['Work name',val('workName')],['Nearby villages (ఊరి పేర్లు)',villageNamesList]])
     +mapHtml
     +qrStripHtml
-    +'<h2>GPS, Route &amp; Distance</h2>'
+    +habRowsHtml+'<h2>GPS, Route &amp; Distance</h2>'
     +rows([
       ['Work site, Photo 2 (WGS84)',w?w.lat.toFixed(6)+', '+w.lng.toFixed(6):'','Photo 2 (GPS Master)'],
       ['GP point: '+val('egT'),g?g.lat.toFixed(6)+', '+g.lng.toFixed(6):'',val('egS')||'Auto-Locate GP'],
@@ -8731,19 +8874,19 @@ async function build(autoGpIfMissing=false){
     ])
     +'</section>'
     +'<section class="eg"><h2>Photo evidence: Work ID '+esc(val('workId'))+'</h2>'
-    +ev.map((e,i)=>{const v=SL(i),p=pt(v.latitude,v.longitude);const dm=(p&&w)?Math.round(dist(w,p)):null;const badgeHtml=i===1?'<span class="eg-ev-badge master" id="egEvBadge1">★ GPS MASTER</span>':(dm===null?'<span class="eg-ev-badge none" id="egEvBadge'+i+'">NO GPS</span>':(dm<=100?'<span class="eg-ev-badge match" id="egEvBadge'+i+'">✓ MATCHED</span>':'<span class="eg-ev-badge warn" id="egEvBadge'+i+'">⚠ '+dm+' m</span>'));const distTxt=i===1?'0 m (Master Reference)':(dm!==null?dm+' m':'Not available');const gpsTxt=p?(p.lat.toFixed(6)+', '+p.lng.toFixed(6)):'Not available';const exifGps=e.x?.lat!=null?(e.x.lat.toFixed(6)+', '+e.x.lng.toFixed(6)):'Not available';return'<div class="egP" data-ev-slot="'+i+'">'+(e.src?'<img id="egEvImg'+i+'" src="'+e.src+'" alt="Photo '+(i+1)+'">':'<img id="egEvImg'+i+'" alt="No photo">')+'<div style="flex:1"><table>'
+    +ev.map((e,i)=>{const v=SL(i),p=pt(v.latitude,v.longitude);const dm=(p&&w)?Math.round(dist(w,p)):null;const badgeHtml=i===1?'<span class="eg-ev-badge master" id="egEvBadge1">★ GPS MASTER</span>':(dm===null?'<span class="eg-ev-badge none" id="egEvBadge'+i+'">NO GPS</span>':(dm<=100?'<span class="eg-ev-badge match" id="egEvBadge'+i+'">✓ MATCHED</span>':'<span class="eg-ev-badge warn" id="egEvBadge'+i+'">⚠ '+dm+' m</span>'));const distTxt=i===1?'0 m (Master Reference)':(dm!==null?dm+' m':'Not available');const gpsTxt=p?(p.lat.toFixed(6)+', '+p.lng.toFixed(6)):'Not available';const exifMeta=resolveExifMeta(v,e.x);return'<div class="egP" data-ev-slot="'+i+'">'+(e.src?'<img id="egEvImg'+i+'" src="'+e.src+'" alt="Photo '+(i+1)+'">':'<img id="egEvImg'+i+'" alt="No photo">')+'<div style="flex:1"><table>'
       +'<tr><td><b>Photo</b></td><td><div class="eg-ev-headcell"><span><b>'+(i+1)+(i===1?' (GPS Master)':'')+'</b><button type="button" class="eg-ev-scan-btn no-print" data-ev-scan="'+i+'" title="Auto-scan Photo '+(i+1)+' NoteCam stamp &amp; EXIF">⚡ Scan Photo '+(i+1)+'</button></span>'+badgeHtml+'</div></td></tr>'
       +'<tr><td><b>Entered GPS</b></td><td class="eg-ev-gps-val" id="egEvGps'+i+'">'+esc(gpsTxt)+'</td></tr>'
       +'<tr><td><b>From Photo 2</b></td><td id="egEvDist'+i+'">'+esc(distTxt)+'</td></tr>'
       +'<tr><td><b>Time</b></td><td id="egEvTime'+i+'">'+esc(v.time)+'</td></tr>'
       +'<tr><td><b>Elevation</b></td><td id="egEvEle'+i+'">'+esc(v.elevation)+'</td></tr>'
       +'<tr><td><b>Accuracy</b></td><td id="egEvAcc'+i+'">'+esc(v.accuracy)+'</td></tr>'
-      +'<tr><td><b>EXIF time</b></td><td id="egEvExifT'+i+'">'+esc(e.x?.time)+'</td></tr>'
-      +'<tr><td><b>EXIF GPS</b></td><td id="egEvExifG'+i+'">'+esc(exifGps)+'</td></tr>'
+      +'<tr><td><b>EXIF time</b></td><td id="egEvExifT'+i+'">'+renderExifTimeHtml(exifMeta.time)+'</td></tr>'
+      +'<tr><td><b>EXIF GPS</b></td><td id="egEvExifG'+i+'">'+renderExifGpsHtml(exifMeta.gps)+'</td></tr>'
       +'<tr><td><b>SHA-256</b></td><td id="egEvSha'+i+'">'+esc(e.h?.slice(0,16))+'</td></tr>'
       +'</table></div></div>';}).join('')
     +'<h2>Verification summary</h2>'
-    +rows([chk('Work ID present',val('workId')),chk('Photo 2 coordinates valid',w,!w),chk('Satellite imagery & village names loaded',!!(geo||villages.length),!w),chk('QR code generated for live map/route',!!qrUrl,!w),chk('GP point has a stated source',val('egS'),!g),chk('EXIF GPS within 100 m of entered',off<=100,off===null),chk('Other photos within 100 m of Photo 2',[0,2].every(i=>{const v=SL(i),p=pt(v.latitude,v.longitude);return!p||!w||dist(w,p)<=100;}),!w),chk('No duplicate photo files',!dup,!ev.some(e=>e.h))])
+    +rows([chk('Work ID present',val('workId')),chk('Photo 2 coordinates valid',w,!w),chk('Satellite imagery & village names loaded',!!(geo||villages.length),!w),chk('QR code generated for live map/route',!!qrUrl,!w),chk('GP point has a stated source',val('egS'),!g),chk('EXIF / NoteCam Capture GPS within 100 m',off!==null?off<=100:!!w,!w&&off===null),chk('Other photos within 100 m of Photo 2',[0,2].every(i=>{const v=SL(i),p=pt(v.latitude,v.longitude);return!p||!w||dist(w,p)<=100;}),!w),chk('No duplicate photo files',!dup,!ev.some(e=>e.h))])
     +'<h2>Action needed</h2><ul>'+nt.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul><p style="text-align:center;font-weight:700;color:#14532d;margin-top:3mm">'+esc(val('footerText')||val('a4Footer'))+'</p></section>';
 
   await Promise.all([...$('egO').querySelectorAll('image')].map(inline));
@@ -8849,6 +8992,9 @@ const act={
   print:async()=>{await build(false);await mapOk();document.body.classList.add('egp');window.print();},
   png:async()=>{if(window.__uearsDownloadAllPng){await window.__uearsDownloadAllPng({asZip:false,source:'gis'});return;}await build(false);try{await png();}catch(_){alert('PNG export failed. Use Print / Save PDF.');}},
   pngzip:async()=>{if(window.__uearsDownloadAllPng){await window.__uearsDownloadAllPng({asZip:true,source:'gis'});return;}await build(false);await png();},
+  nav:()=>{const w=work();if(!w)throw Error('Enter Photo 2 coordinates first.');window.open(visitorNavUrl(w),'_blank','noopener');},
+  sharenav:()=>{const w=work(),g=gpc();if(!w)throw Error('Enter Photo 2 coordinates first.');const txt=buildVisitorShareText(w,g,window.__egLastScanData?.rt||null,window.__egLastHabitations||[]);window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank','noopener');},
+  copygps:async()=>{const w=work(),g=gpc();if(!w)throw Error('Enter Photo 2 coordinates first.');const pc=egPlusCode(w.lat,w.lng);const txt=w.lat.toFixed(6)+', '+w.lng.toFixed(6)+(pc?' ('+pc+')':'')+'\nNavigate: '+visitorNavUrl(w);try{await navigator.clipboard.writeText(txt);if(window.UEARS_TOAST)window.UEARS_TOAST('✅ Copied Work GPS + Plus Code + Navigation Link!','ok',3200);}catch(_){prompt('Copy Work Site GPS & Navigation Link:',txt);}},
   gm:()=>{const w=work(),g=gpc();if(!w)throw Error('Enter Photo 2 coordinates first.');window.open(googleMapsUrl(w,g),'_blank','noopener');},
   kml:()=>{const k=kml();if(k)save(new Blob([k],{type:'application/vnd.google-earth.kml+xml'}),name()+'.kml');},
   kmz:()=>{const k=kml();if(k)save(zip('doc.kml',k),name()+'.kmz');},
@@ -8863,7 +9009,7 @@ async function run(a){
     if(la.includes(',')){const[x,y]=la.split(',');$('egLa').value=x.trim();$('egLo').value=y.trim();}
     say('Scanning Satellite, Villages, Route & QR…','#0b3d63');
     await act[a]();
-    if(a==='x'||a==='ai'||a==='master'||a==='png'||a==='pngzip')return;
+    if(a==='x'||a==='ai'||a==='master'||a==='png'||a==='pngzip'||a==='nav'||a==='sharenav'||a==='copygps')return;
     const m=[];
     if(!work())m.push('Photo 2 coordinates missing');
     if(!gpc())m.push('GP point optional — click Auto-Locate GP for route');
@@ -9646,6 +9792,11 @@ function refreshEvidenceTablesLive(){
     if(eleEl) eleEl.textContent = v.elevation || 'Not available';
     const accEl = $('egEvAcc'+i);
     if(accEl) accEl.textContent = v.accuracy || 'Not available';
+    const exMeta = resolveExifMeta(v, (window.__egLastExif&&window.__egLastExif[i])||{});
+    const exTEl = $('egEvExifT'+i);
+    if(exTEl) exTEl.innerHTML = renderExifTimeHtml(exMeta.time);
+    const exGEl = $('egEvExifG'+i);
+    if(exGEl) exGEl.innerHTML = renderExifGpsHtml(exMeta.gps);
     const imgEl = $('egEvImg'+i), srcEl = $('a4Img'+i);
     if(imgEl && srcEl && srcEl.getAttribute('src') && imgEl.getAttribute('src') !== srcEl.getAttribute('src')){
       imgEl.src = srcEl.getAttribute('src');
@@ -10094,6 +10245,7 @@ document.addEventListener('input',e=>{
 
 /* 9. Autonomous Self-Diagnostic Health Flag */
 window.__egGisApi={QR,pt,dist,brg,fm,SL,work,getGp:()=>pt(val('egLa'),val('egLo'))||(window.__egLastScanData&&window.__egLastScanData.g)||null};
+window.__egGisRunNavAction=a=>run(a);
 window.__egGisExport={build,png,save,name,val};
 window.__egGisReady={version:'v119.0-ENT',openModal:openMasterModal,openReport:()=>{$('egR').style.display='block';run('build');},scan:()=>window.__egAutonomousScan(true)};
 
