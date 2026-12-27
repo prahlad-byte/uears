@@ -1681,15 +1681,15 @@
 
         <!-- Right: Compact Output Actions -->
         <div class="tb-right">
-          <button type="button" class="btn btn-soft" id="btnPreviewPng">◉ Preview PNG</button>
-          <button type="button" class="btn btn-primary" id="btnDownloadPng">↓ Download PNG</button>
+          <button type="button" class="btn btn-soft" id="btnPreviewPng" title="Preview Page 1 Report PNG">◉ Preview</button>
+          <button type="button" class="btn btn-primary" id="btnDownloadPng" title="Download Page 1 Work Report PNG only">↓ P1 PNG</button>
           <button type="button" class="btn btn-outline" id="btnWhatsApp">↗ WhatsApp</button>
-          <button type="button" class="btn btn-soft" id="btnOpenLiveSat" style="border-color:#0b3d63;color:#0b3d63;background:#eff6ff" title="Open Interactive Live Satellite Map with Pin Drag, Live GPS & Area/Line Measure">🛰️ Live Satellite</button>
+          <button type="button" class="btn btn-soft" id="btnOpenLiveSat" style="border-color:#0b3d63;color:#0b3d63;background:#eff6ff" title="Open Interactive Live Satellite Map with Pin Drag, Live GPS & Area/Line Measure">🛰️ Live Sat</button>
           <button type="button" class="btn btn-soft" id="btnSmartLink" style="border-color:#0f766e;color:#0f766e;background:#f0fdfa" title="Generate 1-Line Smart Share Link + QR (opens directly on Live Satellite / Audit Verify / Pre-Fill)">🔗 Smart Link</button>
           <button type="button" class="btn btn-primary" id="btnDownload2PagePdf" style="background:linear-gradient(135deg,#0b3d63,#0f766e)" title="Direct Download 3-Page Official A4 PDF (Report + Live Satellite GIS + Social Audit Sign-Off)">📄 3-Page PDF</button>
-          <button type="button" class="btn btn-soft" id="btnPrint2Page" title="Print Official 3-Page A4: Report + GIS Scan Copy + Social Audit Sign-Off">▣ Print 3-Page</button>
-          <button type="button" class="btn btn-soft" id="btnDownloadAllPng" style="border-color:#15803d;color:#166534;background:#f0fdf4;font-weight:700" title="1-Click Download ALL A4 PNG Pages: Page 1 Work Report + GIS Page 1 (Satellite/QR) + GIS Page 2 (Photo Evidence)">↓ All A4 PNGs</button>
-          <button type="button" class="btn btn-soft" id="btnDownloadAllPngZip" style="border-color:#0f766e;color:#0f766e;background:#f0fdfa;font-weight:700" title="Download ALL A4 PNG Pages in a single ZIP file (best for Mobile & Chrome)">📦 PNGs ZIP</button>
+          <button type="button" class="btn btn-soft" id="btnPrint2Page" title="Print Official 3-Page A4: Report + GIS Scan Copy + Social Audit Sign-Off">▣ Print</button>
+          <button type="button" class="btn btn-soft" id="btnDownloadAllPng" style="border-color:#15803d;color:#166534;background:#f0fdf4;font-weight:700" title="1-Click Download ALL A4 PNG Pages: Page 1 Work Report + GIS Page 1 (Satellite/QR) + GIS Page 2 (Photo Evidence)">↓ All PNGs</button>
+          <button type="button" class="btn btn-soft" id="btnDownloadAllPngZip" style="border-color:#0f766e;color:#0f766e;background:#f0fdfa;font-weight:700" title="Download ALL A4 PNG Pages in a single ZIP file (best for Mobile & Chrome)">📦 ZIP</button>
           <button type="button" class="btn btn-outline" id="btnPrintA4" hidden style="display:none">▣ Print A4</button>
         </div>
       </header>
@@ -7857,6 +7857,14 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('uearsAI3').class
 .egP{display:flex;align-items:flex-start;gap:4mm;min-height:48mm;margin-bottom:2.8mm;break-inside:avoid}.egP>div{min-width:0}.egP table{font-size:8pt;line-height:1.2}.egP img{width:110mm;height:48mm;flex:none;object-fit:contain;background:#eef2f6;border:1px solid #cbd5e1}
 .eg-qr-strip{display:flex;align-items:center;gap:10px;margin-top:2.5mm;padding:2.2mm 3mm;border:1.5px solid #0b3d63;border-radius:6px;background:#f8fbff}
 
+
+.eg-pro-badge{display:inline-block;padding:1px 6px;border-radius:99px;background:#e0f2fe;color:#0b3d63;font-size:6.8pt;font-weight:700;letter-spacing:.02em;margin-left:6px;vertical-align:middle}
+.eg-map-svg{box-shadow:0 2px 8px rgba(15,23,42,.18)}
+.eg-qr-strip{box-shadow:0 1px 4px rgba(15,23,42,.08);margin-top:2.2mm!important}
+.eg-hab-tbl tr:nth-child(even):not(.hq-row) td{background:#f8fafc}
+#egC button{border-radius:6px;transition:transform .08s ease,opacity .15s ease}
+#egC button:hover{opacity:.92}
+.eg h2{border-bottom:1.5px solid #cbd5e1;padding-bottom:0.8mm;margin-top:2.4mm;margin-bottom:1.4mm;color:#0b3d63;font-size:10pt;letter-spacing:.01em}
 .eg-exif-pill{display:inline-block;margin-left:3px;padding:0.5px 4px;border-radius:3px;font-size:6.6pt;font-weight:700;vertical-align:middle;line-height:1.25}
 .eg-exif-pill.bin{background:#dcfce7;color:#14532d;border:1px solid #86efac}
 .eg-exif-pill.ocr{background:#e0f2fe;color:#075985;border:1px solid #7dd3fc}
@@ -7952,32 +7960,31 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('uearsAI3').class
     <input id="egRd" placeholder="Road km (optional)">
     <input id="egRs" placeholder="Road distance source">
     <input id="egK" type="password" placeholder="Google Static Maps key (optional)">
-    <button type="button" data-a="master">✎ Edit Photo 2 (GPS Master)</button>
+    <button type="button" data-a="master" title="Edit Photo 2 GPS Master values">✎ Edit P2</button>
     <select id="egLayer" aria-label="Map Layer" title="Switch Satellite / Street / Topo Map Layer">
       <option value="hybrid">🛰️ Satellite Hybrid</option>
       <option value="osm">🗺️ Street Map (OSM)</option>
       <option value="topo">⛰️ Topo Terrain</option>
       <option value="sat">🛰️ Clean Satellite</option>
     </select>
-    <button type="button" data-a="autoloc">📍 Auto-Locate GP</button>
-    <button type="button" data-a="mygps" title="Use live device GPS as GP Office Pin">◎ My GPS → GP</button>
+    <button type="button" data-a="autoloc" title="Auto-locate Gram Panchayat HQ">📍 Auto GP</button>
+    <button type="button" data-a="mygps" title="Use live device GPS as GP HQ Pin">◎ My GPS</button>
     <button type="button" data-a="pinmode" id="egPinModeBtn" title="Click on the map to drop an exact GP Office Pin">📌 Pin GP on Map</button>
     <button type="button" data-a="zout" title="Zoom Out Map">🔍−</button>
     <button type="button" data-a="zin" title="Zoom In Map">🔍+</button>
     <button type="button" data-a="zauto" title="Auto-Fit Map Zoom">↺ Fit</button>
-    <button type="button" data-a="build">⚡ Build GIS Scan</button>
-    <button type="button" data-a="hd">↓ HD Map + QR PNG</button>
-    <button type="button" data-a="print">🖨️ Print / Save PDF</button>
-    <button type="button" data-a="png" style="background:#166534;color:#fff;border-color:#166534;font-weight:700" title="Download Page 1 Work Report + GIS Page 1 (Satellite/QR) + GIS Page 2 (Photo Evidence) as 300 DPI A4 PNGs">⬇ Download ALL Pages (A4 PNG)</button>
-    <button type="button" data-a="pngzip" style="background:#0f766e;color:#fff;border-color:#0f766e;font-weight:700" title="Bundle ALL A4 PNG pages inside 1 ZIP file (never blocked by browser multi-download)">📦 All PNGs (ZIP)</button>
+    <button type="button" data-a="build" title="Rebuild Satellite Map, Habitations &amp; QR">⚡ Rebuild</button>
+    <button type="button" data-a="print" title="Print or Save Official A4 PDF">🖨️ Print/PDF</button>
+    <button type="button" data-a="png" style="background:#166534;color:#fff;border-color:#166534;font-weight:700" title="Download Page 1 Work Report + GIS Page 1 (Satellite/QR) + GIS Page 2 (Photo Evidence) as 300 DPI A4 PNGs">⬇ All PNGs</button>
+    <button type="button" data-a="pngzip" style="background:#0f766e;color:#fff;border-color:#0f766e;font-weight:700" title="Bundle ALL A4 PNG pages inside 1 ZIP file (never blocked by browser multi-download)">📦 ZIP</button>
     <button type="button" data-a="nav" style="background:#166534;color:#fff;border-color:#166534;font-weight:700" title="Launch Live Turn-by-Turn Google Maps Navigation straight to the Work Site">🚗 Navigate</button>
     <button type="button" data-a="gm" title="Open GP HQ → Work Site route on Google Maps">🗺️ HQ→Work Route</button>
-    <button type="button" data-a="sharenav" style="background:#0f766e;color:#fff;border-color:#0f766e;font-weight:700" title="Share Work GPS, Plus Code, HQ Distance &amp; Navigation Link on WhatsApp">📲 Share Nav</button>
-    <button type="button" data-a="copygps" title="Copy Work GPS + Plus Code + Navigation Link">📋 Copy GPS</button>
+    <button type="button" data-a="sharenav" style="background:#0f766e;color:#fff;border-color:#0f766e;font-weight:700" title="Share Work GPS, Plus Code, HQ Distance &amp; Navigation Link on WhatsApp">📲 Share</button>
+    <button type="button" data-a="copygps" title="Copy Work GPS + Plus Code + Navigation Link">📋 GPS</button>
     <button type="button" data-a="kml">KML</button>
-    <button type="button" data-a="kmz">KMZ (Earth Pro)</button>
-    <button type="button" data-a="ai">✦ Autonomous View</button>
-    <button type="button" data-a="x">✕ Close</button>
+    <button type="button" data-a="kmz">KMZ</button>
+    <button type="button" data-a="ai" title="Open Autonomous Intelligence Panel">✦ AI</button>
+    <button type="button" data-a="x" title="Close GIS Scan Copy">✕</button>
     <b style="color:#0b3d63">GIS v119 · Live Sat</b>
     <div id="egM" role="status"></div>
   </div>
@@ -8786,7 +8793,7 @@ function mapSvg(w,g,rt,geo,villages,qrUrl){
 
   const villageTitle=(geo&&geo.village)?geo.village:(val('gp')||'Site');
   const qrMini=qrUrl?QR.svg(qrUrl,66):'';
-  const qrEmbedded=qrMini?`<g><rect x="6" y="312" width="70" height="82" rx="4" fill="#fff" stroke="#0f766e" stroke-width="1.6"/>${qrMini.replace('<svg ','<svg x="8" y="314" ')}<text x="41" y="390" text-anchor="middle" font-size="6.4" font-weight="800" fill="#0f766e">SCAN TO NAVIGATE</text></g>`:'';
+  const qrEmbedded='';
 
   return `<svg class="eg-map-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">`
     +`<rect width="640" height="400" fill="#1e293b"/>`
@@ -8818,16 +8825,11 @@ function mapSvg(w,g,rt,geo,villages,qrUrl){
     /* Scale bar */
     +`<path d="M386 308h${(len/gm).toFixed(1)}" stroke="#000" stroke-width="6"/><path d="M386 308h${(len/gm).toFixed(1)}" stroke="#fff" stroke-width="3.5"/>`
     +T(386,302,len>=1000?(len/1000)+' km':len+' m',10.5)
-    /* Embedded QR code in bottom-left */
+    /* Clean single-source map caption (zero duplicate QR / address / distance text) */
     +qrEmbedded
-    /* Info Card bottom-right */
-    +`<rect x="378" y="316" width="256" height="78" rx="6" fill="#000" opacity=".78"/>`
-    +C(330,'Work ID: '+val('workId'))
-    +C(343,'Village: '+villageTitle+(val('mandal')?', '+val('mandal'):''))
-    +C(356,val('workName'))
-    +C(369,'Slot 2 GPS: '+w.lat.toFixed(6)+', '+w.lng.toFixed(6))
-    +C(382,(g?'HQ→Work '+(dist(g,w)/1000).toFixed(2)+' km'+(km?' ('+km+' km rd)':''):'GP HQ not set')+(egPlusCode(w.lat,w.lng)?' | '+egPlusCode(w.lat,w.lng):''))
-    +T(84,394,credit,7.6)
+    +`<rect x="8" y="366" width="624" height="26" rx="5" fill="#0f172a" opacity=".76"/>`
+    +T(18,383,'GPS: '+w.lat.toFixed(6)+', '+w.lng.toFixed(6)+(egPlusCode(w.lat,w.lng)?'  ·  Plus Code: '+egPlusCode(w.lat,w.lng):''),9.2)
+    +`<text x="622" y="383" text-anchor="end" font-size="7.6" fill="#e2e8f0">${esc(credit)}</text>`
     +`</svg>`;
 }
 
@@ -8894,7 +8896,7 @@ async function build(autoGpIfMissing=false){
 
   window.__egLastScanData={w,g,rt,km,d,geo,villages,ev,qrUrl,auditHash,auditShort,auditQrPayload,villageNamesList,scannedAt:new Date().toLocaleString('en-IN')};
 
-  const qrStripHtml=qrUrl?`<div class="eg-qr-strip"><div class="eg-qr-box" title="Scan to launch Turn-by-Turn Google Maps Navigation from your location" style="border-color:#0f766e">${qrSvgHtml}<div style="font-size:6pt;text-align:center;font-weight:800;color:#0f766e;margin-top:1px">Scan to Navigate</div></div><div class="eg-qr-meta"><div><b>Autonomous GIS &amp; Easy Visitor Navigation Copy</b></div><div><b>Village / GP HQ:</b> ${esc(geo?.village||val('gp'))} &nbsp;|&nbsp; <b>Mandal:</b> ${esc(geo?.mandal||val('mandal'))} &nbsp;|&nbsp; <b>District:</b> ${esc(geo?.district||val('district'))}</div><div><b>Work GPS:</b> ${w.lat.toFixed(6)}, ${w.lng.toFixed(6)}${plusCodeTxt?' &nbsp;|&nbsp; <b>Plus Code:</b> <code>'+esc(plusCodeTxt)+'</code>':''}</div><div><b>GP HQ → Work:</b> ${g?esc(d)+' aerial'+(km?' · '+esc(km)+' km road'+(rt?.min?' (~'+rt.min+' min)':''):'')+' · '+esc(brg(g,w)):'Click Auto-Locate GP for HQ route'}</div><div class="eg-nav-strip"><a class="eg-nav-btn drive" href="${esc(qrUrl)}" target="_blank" rel="noopener noreferrer">🚗 Navigate to Work</a>${g?`<a class="eg-nav-btn route" href="${esc(hqRouteUrl)}" target="_blank" rel="noopener noreferrer">🛣️ HQ → Work Route</a>`:''}<a class="eg-nav-btn sat" href="${esc(sat3dUrl(w))}" target="_blank" rel="noopener noreferrer">🛰️ 3D Satellite</a><a class="eg-nav-btn sat" href="${esc(earthWebUrl(w))}" target="_blank" rel="noopener noreferrer">🌍 Earth 3D</a><button type="button" class="eg-nav-btn sat no-print" onclick="window.__egGisRunNavAction&&window.__egGisRunNavAction('copygps')">📋 Copy GPS</button><button type="button" class="eg-nav-btn wa no-print" onclick="window.__egGisRunNavAction&&window.__egGisRunNavAction('sharenav')">📲 Share Nav</button></div><div style="margin-top:2.5px;padding:2.5px 6px;background:#ecfdf5;border:1px solid #86efac;border-radius:4px;color:#14532d;font-size:7.3pt"><b>🛡️ Audit Seal (SHA-256):</b> <code>${auditShort}</code> &nbsp;|&nbsp; <b>P2 Hash:</b> <code>${(ev[1]?.h||'N/A').slice(0,12).toUpperCase()}</code></div></div><div class="eg-qr-box" title="Social Audit Tamper-Proof Verification QR" style="border-color:#15803d">${auditQrSvg}<div style="font-size:6pt;text-align:center;font-weight:700;color:#15803d;margin-top:1px">Audit Seal QR</div></div></div>`:'';
+  const qrStripHtml=qrUrl?`<div class="eg-qr-strip"><div class="eg-qr-box" title="Scan to launch live Turn-by-Turn Google Maps Navigation" style="border-color:#0f766e">${qrSvgHtml}<div style="font-size:6pt;text-align:center;font-weight:800;color:#0f766e;margin-top:1px">Scan to Navigate</div></div><div class="eg-qr-meta"><div style="font-weight:800;color:#0b3d63;font-size:8.6pt">Visitor Direct Navigation &amp; Tamper-Proof Verification<span class="eg-pro-badge">SINGLE SOURCE</span></div><div style="margin-top:1.5px"><b>Work Site GPS:</b> <code>${w.lat.toFixed(6)}, ${w.lng.toFixed(6)}</code>${plusCodeTxt?' &nbsp;|&nbsp; <b>Plus Code:</b> <code style="color:#0b3d63;font-weight:700">'+esc(plusCodeTxt)+'</code>':''}</div><div class="eg-nav-strip" style="margin-top:2px;padding:1.6mm 2mm"><a class="eg-nav-btn drive" href="${esc(qrUrl)}" target="_blank" rel="noopener noreferrer">🚗 Navigate to Work</a>${g?`<a class="eg-nav-btn route" href="${esc(hqRouteUrl)}" target="_blank" rel="noopener noreferrer">🛣️ HQ → Work Route</a>`:''}<a class="eg-nav-btn sat" href="${esc(sat3dUrl(w))}" target="_blank" rel="noopener noreferrer">🛰️ 3D Satellite</a><a class="eg-nav-btn sat" href="${esc(earthWebUrl(w))}" target="_blank" rel="noopener noreferrer">🌍 Earth 3D</a></div><div style="margin-top:2px;padding:2px 6px;background:#ecfdf5;border:1px solid #86efac;border-radius:4px;color:#14532d;font-size:7.2pt"><b>🛡️ Audit Seal (SHA-256):</b> <code>${auditShort}…${auditHash.slice(16,24)}</code> &nbsp;|&nbsp; <b>Photo 2 Hash:</b> <code>${(ev[1]?.h||'N/A').slice(0,12).toUpperCase()}</code></div></div><div class="eg-qr-box" title="Social Audit Tamper-Proof Verification QR" style="border-color:#15803d">${auditQrSvg}<div style="font-size:6pt;text-align:center;font-weight:700;color:#15803d;margin-top:1px">Audit Seal QR</div></div></div>`:'';
 
   const habRowsHtml=(w&&(g||(villages&&villages.length)))?('<h2 style="margin-top:2mm;margin-bottom:1mm">GP Headquarters &amp; Habitations → Work Site Distance</h2><table class="eg-hab-tbl"><thead><tr><th style="width:28px">#</th><th>GP HQ / Habitation / Village</th><th style="width:62px">Type</th><th style="width:92px">From Work Site</th><th style="width:92px">From GP HQ</th><th style="width:76px">Dir to Work</th></tr></thead><tbody>'
     +(g?'<tr class="hq-row"><td>HQ</td><td>'+esc((val('gp')||'Gram Panchayat')+' ('+(val('egT')||'GP HQ')+')')+'</td><td>GP HQ</td><td>'+esc(d)+(km?' / '+esc(km)+' km rd':'')+'</td><td>0 m (Origin)</td><td>'+esc(brg(g,w))+'</td></tr>':'')
@@ -8906,22 +8908,23 @@ async function build(autoGpIfMissing=false){
     }).join('')
     +'</tbody></table>'):'';
 
-  $('egO').innerHTML='<section class="eg">'+head+'<h2>Work details &amp; Autonomous GIS Scan</h2>'
-    +rows([['District / Mandal',(val('district')||geo?.district||'-')+' / '+(val('mandal')||geo?.mandal||'-')],['Gram Panchayat / Village',(val('gp')||'-')+' / '+(geo?.village||'Auto-detecting')],['Financial year / Work ID',(val('financialYear')||'-')+' | '+(val('workId')||'-')],['Work name',val('workName')],['Nearby villages (ఊరి పేర్లు)',villageNamesList]])
+  $('egO').innerHTML='<section class="eg">'+head+'<h2>Work Details &amp; Autonomous GIS Scan</h2>'
+    +rows([
+      ['District / Mandal',(val('district')||geo?.district||'-')+' / '+(val('mandal')||geo?.mandal||'-')],
+      ['Gram Panchayat / Village',(val('gp')||'-')+' / '+(geo?.village||'Auto-detecting')],
+      ['Financial Year / Work ID',(val('financialYear')||'-')+'  |  '+(val('workId')||'-')],
+      ['Work Name',val('workName')||'-']
+    ])
     +mapHtml
     +qrStripHtml
-    +habRowsHtml+'<h2>GPS, Route &amp; Distance</h2>'
+    +habRowsHtml
+    +'<h2>Master Photo &amp; Audit Metadata</h2>'
     +rows([
-      ['Work site, Photo 2 (WGS84)',w?w.lat.toFixed(6)+', '+w.lng.toFixed(6):'','Photo 2 (GPS Master)'],
-      ['GP point: '+val('egT'),g?g.lat.toFixed(6)+', '+g.lng.toFixed(6):'',val('egS')||'Auto-Locate GP'],
-      ['Straight-line distance',d,'WGS-84 Vincenty Geodesic (±0.5 mm)'],
-      ['Road distance & time',km?km+' km'+(rt?.min?' (~'+rt.min+' min)':''):'',rt?'OSRM / OpenStreetMap driving route':val('egRs')||'Not verified'],
-      ['Direction from GP point',g&&w?brg(g,w):'','Bearing from GP to Work Site'],
-      ['Photo 2 elevation / accuracy',(SL(1).elevation||'Not available')+' / '+(SL(1).accuracy||'Not available'),'Synced with Photo 2 GPS Master'],
-      ['Photo 2 Date & Time',SL(1).time||'Not available','Synced with Photo 2 GPS Master'],
-      ['Photo 2 Note',SL(1).note||'Not available','Synced with Photo 2 GPS Master'],
-      ['Social Audit Seal (SHA-256)',auditShort+' ('+auditHash.slice(16,32)+')','Tamper-Proof Verification Hash'],
-      ['Scanned at',new Date().toLocaleString('en-IN'),'Autonomous GIS Engine v119.0 Enterprise Live GIS PWA']
+      ['GP HQ Point &amp; Source',g?(g.lat.toFixed(6)+', '+g.lng.toFixed(6)):'Not set',(val('egT')||'GP HQ')+' · '+(val('egS')||'Auto-Locate GP')],
+      ['Photo 2 Elevation / Accuracy',(SL(1).elevation||'Not available')+' / '+(SL(1).accuracy||'Not available'),'Synced with Photo 2 GPS Master'],
+      ['Photo 2 Capture Date &amp; Time',SL(1).time||'Not available','Synced with Photo 2 GPS Master'],
+      ['Photo 2 Field Note',SL(1).note||'Not available','Synced with Photo 2 GPS Master'],
+      ['Scanned At',new Date().toLocaleString('en-IN'),'Autonomous GIS Engine v119.0 Live GIS PWA']
     ])
     +'</section>'
     +'<section class="eg"><h2>Photo evidence: Work ID '+esc(val('workId'))+'</h2>'
@@ -10986,8 +10989,8 @@ $('enterpriseRestoreInput')?.addEventListener('change',async e=>{
       <span>Enterprise Tools</span>
       <span id="uearsNetPill" class="uears-net-pill"><span class="uears-net-dot"></span><span id="uearsNetText">Online</span></span>
     </div>
-    <button type="button" id="uearsDockAllPngBtn" role="menuitem">🖼️ Download ALL A4 PNGs (1-Click)</button>
-    <button type="button" id="uearsDockAllPngZipBtn" role="menuitem">📦 Download ALL A4 PNGs (ZIP)</button>
+    <button type="button" id="uearsDockGisBtn" role="menuitem">🛰️ Open GIS Scan Copy</button>
+    <button type="button" id="uearsDockNavBtn" role="menuitem">🚗 Navigate to Work (Maps)</button>
     <button type="button" id="uearsVaultBtn" role="menuitem">💾 Project Vault &amp; Diagnostics</button>
   </div>
   <button type="button" id="uearsDockToggle" aria-expanded="false" aria-controls="uearsDockMenu">
@@ -13330,7 +13333,7 @@ $('enterpriseRestoreInput')?.addEventListener('change',async e=>{
   }
 
   function setBusyButtons(busy) {
-    const ids = ['btnDownloadAllPng', 'btnDownloadAllPngZip', 'uearsDockAllPngBtn', 'uearsDockAllPngZipBtn', 'udDownloadAllPng', 'udDownloadAllPngZip'];
+    const ids = ['btnDownloadAllPng', 'btnDownloadAllPngZip', 'udDownloadAllPng', 'udDownloadAllPngZip'];
     ids.forEach(id => {
       const b = $(id);
       if (b) b.disabled = busy;
@@ -13418,10 +13421,17 @@ $('enterpriseRestoreInput')?.addEventListener('change',async e=>{
     });
   }
 
+
   wireBtn('btnDownloadAllPng', { asZip: false, source: 'main' });
   wireBtn('btnDownloadAllPngZip', { asZip: true, source: 'main' });
-  wireBtn('uearsDockAllPngBtn', { asZip: false, source: 'main' });
-  wireBtn('uearsDockAllPngZipBtn', { asZip: true, source: 'main' });
+  $('uearsDockGisBtn')?.addEventListener('click', () => {
+    const b = $('egB'); if (b) b.click();
+    $('uearsDockToggle')?.click();
+  });
+  $('uearsDockNavBtn')?.addEventListener('click', () => {
+    if (window.__egGisRunNavAction) window.__egGisRunNavAction('nav');
+    $('uearsDockToggle')?.click();
+  });
   wireBtn('udDownloadAllPng', { asZip: false, source: 'dossier' });
   wireBtn('udDownloadAllPngZip', { asZip: true, source: 'dossier' });
 })();
