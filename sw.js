@@ -1,6 +1,6 @@
 // UEARS v119.0 Enterprise — Offline-First PWA Service Worker
 // Enables instant repeat loads, rural low-network resilience & unlimited concurrent users on static hosting.
-const CACHE_NAME = 'uears-v119-shell-v1';
+const CACHE_NAME = 'uears-v119-shell-v2';
 const APP_SHELL = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', (event) => {
