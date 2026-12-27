@@ -7962,8 +7962,12 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('uearsAI3').class
     <button type="button" data-a="autoloc" title="Auto-locate Gram Panchayat HQ">📍 Auto GP</button>
     <button type="button" data-a="mygps" title="Use live device GPS as GP HQ Pin">◎ My GPS</button>
     <button type="button" data-a="pinmode" id="egPinModeBtn" title="Click on the map to drop an exact GP Office Pin">📌 Pin GP on Map</button>
-    <button type="button" data-a="zout" title="Zoom Out Map">🔍−</button>
-    <button type="button" data-a="zin" title="Zoom In Map">🔍+</button>
+    <div class="uears-zpill" id="egMapZoomPill" role="group" aria-label="Satellite Map Zoom Slider">
+      <button type="button" class="uears-zpill-btn" id="egMapZoomMinus" title="Zoom Out Satellite Map">−</button>
+      <input type="range" class="uears-zpill-range" id="egMapZoomSlider" min="-4" max="4" step="1" value="0" aria-label="Satellite Map Zoom Level" style="--zp:50%">
+      <button type="button" class="uears-zpill-btn" id="egMapZoomPlus" title="Zoom In Satellite Map">+</button>
+      <button type="button" class="uears-zpill-val" id="egMapZoomVal" title="Click to Auto-Fit Map Zoom">Auto</button>
+    </div>
     <button type="button" data-a="zauto" title="Auto-Fit Map Zoom">↺ Fit</button>
     <button type="button" data-a="build" title="Rebuild Satellite Map, Habitations &amp; QR">⚡ Rebuild</button>
     <button type="button" data-a="print" title="Print or Save Official A4 PDF">🖨️ Print/PDF</button>
@@ -9027,7 +9031,7 @@ async function run(a){
 /* Wire GIS controls + Autonomous Intelligence III buttons + live auto-sync on Slot 2 edits */
 $('egB').onclick=()=>{$('egR').style.display='block';run('build');};
 $('egC').onclick=e=>e.target.dataset.a&&run(e.target.dataset.a);
-$('egC').onchange=()=>run('build');
+$('egC').onchange=e=>{if(e&&e.target&&e.target.id==='egMapZoomSlider')return;run('build');};
 $('egO').onclick=async e=>{
   const svg=e.target.closest('.eg-map-svg');
   if(!svg)return;
@@ -11820,6 +11824,280 @@ $('enterpriseRestoreInput')?.addEventListener('change',async e=>{
   });
   wireBtn('udDownloadAllPng', { asZip: false, source: 'dossier' });
   wireBtn('udDownloadAllPngZip', { asZip: true, source: 'dossier' });
+})();
+</script>
+
+
+<style id="uears-zoom-pill-css">
+/* Screenshot-2 matching sleek horizontal teal zoom slider pill */
+.uears-zpill{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:4px 6px;border-radius:10px;
+  background:#f1f7f4;border:1px solid #d5e3dc;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 1px 2px rgba(15,23,42,.05);
+  vertical-align:middle;user-select:none;
+}
+.uears-zpill-btn{
+  width:28px!important;height:28px!important;min-width:28px!important;min-height:28px!important;
+  padding:0!important;margin:0!important;border-radius:8px!important;
+  border:1px solid #dbe4df!important;background:#ffffff!important;color:#0f172a!important;
+  font-size:17px!important;font-weight:800!important;line-height:1!important;
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  cursor:pointer!important;box-shadow:0 1px 2px rgba(15,23,42,.06)!important;
+  transition:transform .08s ease,background .12s ease,border-color .12s ease!important;
+}
+.uears-zpill-btn:hover{background:#f0fdfa!important;border-color:#0f766e!important;color:#0f766e!important}
+.uears-zpill-btn:active{transform:scale(.93)!important}
+.uears-zpill-range{
+  -webkit-appearance:none!important;appearance:none!important;
+  width:108px!important;height:10px!important;margin:0 2px!important;padding:0!important;
+  border-radius:999px!important;outline:none!important;cursor:pointer!important;
+  border:1px solid #cbd5e1!important;
+  background:linear-gradient(to right,#0f766e 0%,#0f766e var(--zp,50%),#eceff1 var(--zp,50%),#eceff1 100%)!important;
+}
+.uears-zpill-range::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;
+  width:22px;height:22px;border-radius:50%;
+  background:#0f766e;border:2px solid #0f766e;
+  box-shadow:0 1px 4px rgba(15,118,110,.35);
+  cursor:grab;transition:transform .1s ease;
+}
+.uears-zpill-range::-webkit-slider-thumb:active{transform:scale(1.1);cursor:grabbing}
+.uears-zpill-range::-moz-range-thumb{
+  width:20px;height:20px;border-radius:50%;
+  background:#0f766e;border:2px solid #0f766e;
+  box-shadow:0 1px 4px rgba(15,118,110,.35);cursor:grab;
+}
+.uears-zpill-val{
+  min-width:40px;text-align:center;font-size:11px;font-weight:800;
+  color:#0f766e;font-variant-numeric:tabular-nums;cursor:pointer;
+  padding:2px 4px;border-radius:5px;border:0;background:transparent;
+}
+.uears-zpill-val:hover{background:#e6f4f1}
+.uears-zpill-tag{
+  font-size:10px;font-weight:700;color:#475569;letter-spacing:.02em;padding:0 2px;white-space:nowrap;
+}
+
+/* Also upgrade main Studio A4 .zoom-bar to match Screenshot 2 */
+.zoom-bar{
+  background:#f1f7f4!important;border:1px solid #d5e3dc!important;
+  border-radius:10px!important;padding:3px 6px!important;gap:6px!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 1px 2px rgba(15,23,42,.05)!important;
+}
+.zoom-bar .zoom-btn{
+  width:26px!important;height:26px!important;border-radius:7px!important;
+  border:1px solid #dbe4df!important;background:#fff!important;color:#0f172a!important;
+  font-weight:800!important;box-shadow:0 1px 2px rgba(15,23,42,.06)!important;
+}
+.zoom-bar .zoom-btn:hover{background:#f0fdfa!important;border-color:#0f766e!important;color:#0f766e!important}
+.zoom-bar .zoom-slider{
+  -webkit-appearance:none!important;appearance:none!important;
+  width:104px!important;height:10px!important;border-radius:999px!important;
+  border:1px solid #cbd5e1!important;outline:none!important;padding:0!important;
+  background:linear-gradient(to right,#0f766e 0%,#0f766e var(--zp,37.5%),#eceff1 var(--zp,37.5%),#eceff1 100%)!important;
+}
+.zoom-bar .zoom-slider::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;width:20px;height:20px;border-radius:50%;
+  background:#0f766e;border:2px solid #0f766e;box-shadow:0 1px 4px rgba(15,118,110,.35);cursor:pointer;
+}
+.zoom-bar .zoom-slider::-moz-range-thumb{
+  width:18px;height:18px;border-radius:50%;
+  background:#0f766e;border:2px solid #0f766e;box-shadow:0 1px 4px rgba(15,118,110,.35);cursor:pointer;
+}
+
+/* Floating bottom-center Canvas Zoom Pill inside #egR & #uearsDossierModal */
+.uears-float-zoom{
+  position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:100080;
+  display:none;align-items:center;gap:6px;
+  padding:5px 8px;border-radius:14px;
+  background:rgba(241,247,244,.96);backdrop-filter:blur(8px);
+  border:1px solid #b7d3c6;box-shadow:0 8px 24px rgba(15,23,42,.22);
+}
+#egO.eg-zoomed{transform-origin:top center;transition:transform .08s ease-out}
+#udPages.ud-zoomed{transform-origin:top center;transition:transform .08s ease-out}
+@media print{
+  .uears-float-zoom,.uears-zpill.no-print{display:none!important}
+  #egO,#udPages{transform:none!important;zoom:1!important;margin-bottom:0!important}
+}
+body.egp .uears-float-zoom{display:none!important}
+body.egp #egO{transform:none!important;zoom:1!important}
+</style>
+
+
+<div class="uears-float-zoom no-print" id="egCanvasZoomBar" role="group" aria-label="GIS Canvas Zoom Controls">
+  <span class="uears-zpill-tag">Canvas</span>
+  <button type="button" class="uears-zpill-btn" id="egCanvasZoomMinus" title="Zoom Out Canvas">−</button>
+  <input type="range" class="uears-zpill-range" id="egCanvasZoomSlider" min="50" max="200" step="5" value="100" aria-label="GIS Canvas Zoom Percentage" style="--zp:33.3%">
+  <button type="button" class="uears-zpill-btn" id="egCanvasZoomPlus" title="Zoom In Canvas">+</button>
+  <button type="button" class="uears-zpill-val" id="egCanvasZoomVal" title="Click to reset Canvas Zoom to 100%">100%</button>
+</div>
+
+<!-- UEARS Sleek Teal Zoom Pill Controller -->
+<script id="uears-zoom-pill-js">
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+
+  function setFill(slider) {
+    if (!slider) return;
+    const min = Number(slider.min || 0);
+    const max = Number(slider.max || 100);
+    const val = Number(slider.value || 0);
+    const pct = max > min ? ((val - min) / (max - min)) * 100 : 0;
+    slider.style.setProperty('--zp', Math.max(0, Math.min(100, pct)).toFixed(2) + '%');
+  }
+
+  // 1. Sync teal progress fill on the main Studio A4 #zoomSlider
+  const mainSlider = $('zoomSlider');
+  if (mainSlider) {
+    setFill(mainSlider);
+    mainSlider.addEventListener('input', () => setFill(mainSlider));
+    ['zoomOut', 'zoomIn', 'zoomFit'].forEach(id => {
+      $(id)?.addEventListener('click', () => setTimeout(() => setFill(mainSlider), 20));
+    });
+    const moMain = new MutationObserver(() => setFill(mainSlider));
+    moMain.observe(mainSlider, { attributes: true, attributeFilter: ['value'] });
+  }
+
+  // 2. Satellite Map Zoom Slider inside #egC (replaces old 🔍-/🔍+ buttons cleanly)
+  const mapSlider = $('egMapZoomSlider');
+  const mapVal = $('egMapZoomVal');
+  let mapTimer = null;
+  function syncMapUi(off) {
+    if (!mapSlider) return;
+    const clamped = Math.max(-4, Math.min(4, Number(off || 0)));
+    mapSlider.value = String(clamped);
+    setFill(mapSlider);
+    if (mapVal) mapVal.textContent = clamped === 0 ? 'Auto' : (clamped > 0 ? '+' + clamped : String(clamped));
+  }
+  function applyMapZoom(off, immediate = false) {
+    const clamped = Math.max(-4, Math.min(4, Number(off || 0)));
+    window.__egMapZoomOffset = clamped;
+    syncMapUi(clamped);
+    clearTimeout(mapTimer);
+    const doBuild = () => {
+      const exp = window.__egGisExport;
+      if (exp && typeof exp.build === 'function') exp.build(false).catch(() => {});
+    };
+    if (immediate) doBuild();
+    else mapTimer = setTimeout(doBuild, 190);
+  }
+  if (mapSlider) {
+    syncMapUi(window.__egMapZoomOffset || 0);
+    mapSlider.addEventListener('input', () => applyMapZoom(mapSlider.value, false));
+    mapSlider.addEventListener('change', () => applyMapZoom(mapSlider.value, true));
+    $('egMapZoomMinus')?.addEventListener('click', () => applyMapZoom((window.__egMapZoomOffset || 0) - 1, true));
+    $('egMapZoomPlus')?.addEventListener('click', () => applyMapZoom((window.__egMapZoomOffset || 0) + 1, true));
+    $('egMapZoomVal')?.addEventListener('click', () => applyMapZoom(0, true));
+    document.querySelector('#egC button[data-a="zauto"]')?.addEventListener('click', () => setTimeout(() => syncMapUi(0), 20));
+  }
+
+  // 3. Smooth Floating Canvas Zoom Pill (CSS transform scale, 100% print/PNG safe!)
+  function wireCanvasZoom(opts) {
+    const overlay = $(opts.overlayId);
+    const target = $(opts.targetId);
+    const bar = $(opts.barId);
+    const slider = $(opts.sliderId);
+    const valBtn = $(opts.valId);
+    const minus = $(opts.minusId);
+    const plus = $(opts.plusId);
+    if (!overlay || !target || !bar || !slider) return;
+
+    let pct = 100;
+    function apply(next) {
+      pct = Math.max(50, Math.min(200, Math.round(Number(next || 100) / 5) * 5));
+      slider.value = String(pct);
+      setFill(slider);
+      if (valBtn) valBtn.textContent = pct + '%';
+      if (pct === 100) {
+        target.style.transform = '';
+        target.classList.remove(opts.zoomClass);
+        target.style.marginBottom = '';
+      } else {
+        target.classList.add(opts.zoomClass);
+        target.style.transform = 'scale(' + (pct / 100) + ')';
+        target.style.transformOrigin = 'top center';
+        target.style.marginBottom = pct > 100 ? Math.round((pct - 100) * 8) + 'px' : '';
+      }
+    }
+    setFill(slider);
+    slider.addEventListener('input', () => apply(slider.value));
+    minus?.addEventListener('click', () => apply(pct - 10));
+    plus?.addEventListener('click', () => apply(pct + 10));
+    valBtn?.addEventListener('click', () => apply(100));
+
+    // Ctrl + Mouse Wheel smooth zoom on the canvas
+    overlay.addEventListener('wheel', e => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      apply(pct + (e.deltaY < 0 ? 10 : -10));
+    }, { passive: false });
+
+    // Show floating zoom bar only when its overlay is open
+    const syncVis = () => {
+      const open = opts.isOpen(overlay);
+      bar.style.display = open ? 'inline-flex' : 'none';
+    };
+    const mo = new MutationObserver(syncVis);
+    mo.observe(overlay, { attributes: true, attributeFilter: ['style', 'class'] });
+    syncVis();
+
+    // Ensure PNG export & Print always capture at true 100% A4 scale
+    window.addEventListener('beforeprint', () => {
+      target.style.transform = '';
+      bar.style.display = 'none';
+    });
+    window.addEventListener('afterprint', () => {
+      apply(pct);
+      syncVis();
+    });
+
+    return { reset: () => apply(100), get: () => pct, set: apply };
+  }
+
+  const egZoomCtl = wireCanvasZoom({
+    overlayId: 'egR',
+    targetId: 'egO',
+    barId: 'egCanvasZoomBar',
+    sliderId: 'egCanvasZoomSlider',
+    valId: 'egCanvasZoomVal',
+    minusId: 'egCanvasZoomMinus',
+    plusId: 'egCanvasZoomPlus',
+    zoomClass: 'eg-zoomed',
+    isOpen: el => getComputedStyle(el).display !== 'none' && el.style.visibility !== 'hidden'
+  });
+
+  const udZoomCtl = wireCanvasZoom({
+    overlayId: 'uearsDossierModal',
+    targetId: 'udPages',
+    barId: 'udCanvasZoomBar',
+    sliderId: 'udCanvasZoomSlider',
+    valId: 'udCanvasZoomVal',
+    minusId: 'udCanvasZoomMinus',
+    plusId: 'udCanvasZoomPlus',
+    zoomClass: 'ud-zoomed',
+    isOpen: el => el.classList.contains('is-open') && el.style.visibility !== 'hidden'
+  });
+
+  window.__uearsCanvasZoom = { eg: egZoomCtl, ud: udZoomCtl, setFill };
+
+  // Wrap PNG exporter so canvas zoom resets cleanly to 100% during capture and restores afterward
+  if (typeof window.__uearsDownloadAllPng === 'function' && !window.__uearsAllPngZoomWrapped) {
+    window.__uearsAllPngZoomWrapped = true;
+    const origDl = window.__uearsDownloadAllPng;
+    window.__uearsDownloadAllPng = async function (opts) {
+      const prevEg = egZoomCtl ? egZoomCtl.get() : 100;
+      const prevUd = udZoomCtl ? udZoomCtl.get() : 100;
+      if (egZoomCtl) egZoomCtl.reset();
+      if (udZoomCtl) udZoomCtl.reset();
+      try {
+        return await origDl(opts);
+      } finally {
+        if (egZoomCtl) egZoomCtl.set(prevEg);
+        if (udZoomCtl) udZoomCtl.set(prevUd);
+      }
+    };
+  }
 })();
 </script>
 
