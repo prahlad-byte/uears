@@ -8475,7 +8475,7 @@ async function reverseGeocode(w){
     const village=a.village||a.hamlet||a.suburb||a.town||a.city||a.locality||val('gp')||'';
     const mandal=a.county||a.subdistrict||a.state_district||val('mandal')||'';
     const district=a.state_district||a.district||val('district')||'';
-    const info={village,mandal,district,state:a.state||'Andhra Pradesh',postcode:a.postcode||'',display:j.display_name||''};
+    const info={village,mandal,district,state:a.state||'',postcode:a.postcode||'',country:a.country||'',display:j.display_name||''};
     geoCache[k]=info;
     return info;
   }catch(_){return null;}
@@ -8537,16 +8537,19 @@ async function autoLocateGP(fallbackVillages){
     $('egS').value='Saved GP Office Pin ('+(gp||'GP Office')+')';
     return {lat:savedPin.lat,lng:savedPin.lng};
   }
-  // Stage 2: Autonomous match from already-fetched nearby Overpass villages (within 10 km of Work Site)
-  if(w&&Array.isArray(fallbackVillages)&&fallbackVillages.length&&gpNorm){
-    const exactV=fallbackVillages.find(v=>{
+  // Stage 2: Autonomous match from already-fetched nearby Overpass habitations/GP HQs (closest matching GP first!)
+  const noteHint=extractNoteGpHint();
+  const matchNorm=gpNorm||normGpKey(noteHint);
+  if(w&&Array.isArray(fallbackVillages)&&fallbackVillages.length&&matchNorm){
+    const hits=fallbackVillages.filter(v=>{
       const k=normGpKey(v.name);
-      return k&&(k===gpNorm||k.includes(gpNorm)||gpNorm.includes(k));
-    });
+      return k&&(k===matchNorm||k.includes(matchNorm)||matchNorm.includes(k));
+    }).sort((a,b)=>(a.isHq!==b.isHq?(a.isHq?-1:1):dist(w,a)-dist(w,b)));
+    const exactV=hits[0];
     if(exactV&&dist(w,exactV)<=12000){
       const lat=Number(exactV.lat).toFixed(6),lng=Number(exactV.lng).toFixed(6);
       $('egLa').value=lat;$('egLo').value=lng;
-      $('egS').value='Autonomous GP Village Match ('+exactV.name+')';
+      $('egS').value='Autonomous GP HQ Match ('+exactV.name+')';
       return {lat:Number(lat),lng:Number(lng)};
     }
   }
@@ -8721,16 +8724,25 @@ function mapSvg(w,g,rt,geo,villages,qrUrl){
   /* Plot detected nearby village names directly on the satellite map */
   let villageLabels='';
   let habIdx=0;
+  const placedSvgLbl=[];
   (villages||[]).forEach(v=>{
     const [vx,vy]=at(v);
-    if(vx<18||vx>615||vy<34||vy>304)return;
+    if(vx<18||vx>615||vy<34||vy>350)return;
     habIdx++;
     const dk=(dist(w,v)/1000).toFixed(2)+' km';
     const baseName=v.te&&v.te!==v.name?`${v.name} (${v.te})`:v.name;
     const tag=v.isHq?'HQ: '+baseName:`H${habIdx} ${baseName} · ${dk}`;
+    const lw=Math.min(180,tag.length*4.9+12);
+    let ly=vy+3,attempts=0;
+    while(attempts<6&&placedSvgLbl.some(b=>Math.abs(b.x-vx)<lw*0.6&&Math.abs(b.y-ly)<12)){
+      ly+=(attempts%2===0?-13:13)*(Math.floor(attempts/2)+1);
+      attempts++;
+    }
+    ly=Math.max(36,Math.min(354,ly));
+    placedSvgLbl.push({x:vx,y:ly});
     const dotCol=v.isHq?'#fb923c':'#fde047';
     villageLabels+=`<g><circle cx="${vx.toFixed(1)}" cy="${vy.toFixed(1)}" r="${v.isHq?5:3.8}" fill="${dotCol}" stroke="#000" stroke-width="1.3"/>`
-      +`<text x="${(vx+7).toFixed(1)}" y="${(vy+3).toFixed(1)}" font-size="8.8" font-weight="700" fill="${v.isHq?'#fed7aa':'#fef08a'}" stroke="#000" stroke-width="2.6" paint-order="stroke">${esc(tag)}</text></g>`;
+      +`<text x="${(vx+7).toFixed(1)}" y="${ly.toFixed(1)}" font-size="8.6" font-weight="700" fill="${v.isHq?'#fed7aa':'#fef08a'}" stroke="#000" stroke-width="2.6" paint-order="stroke">${esc(tag)}</text></g>`;
   });
   let hqDistBadge='';
   if(g){
@@ -8788,14 +8800,104 @@ function mapSvg(w,g,rt,geo,villages,qrUrl){
 
 let lastScanState=null;
 
+
+/* Autonomous Geo-Hierarchy Intelligence: extract GP hint from NoteCam note + stale GP HQ guard */
+function extractNoteGpHint(){
+  const note=String(SL(1).note||SL(0).note||SL(2).note||'').replace(/\s+/g,' ').trim();
+  if(!note)return '';
+  const m=note.match(/(?:^|[,;|]\s*|good\s+morning\s+(?:sir|madam)?\s*)([A-Za-z][A-Za-z\s]{2,26}?)\s+(?:gp|g\.p\.?|gram\s*panchayat)\b/i);
+  if(m&&m[1]){
+    const cand=m[1].replace(/^(?:sir|madam|mr|ms|hi|hello|at|in|of)\s+/i,'').trim();
+    if(cand.length>=3&&!/^(?:work|site|pond|road|drain|check|dam|cattle|farm)$/i.test(cand))return cand.toUpperCase();
+  }
+  return '';
+}
+
+function isStaleGpPin(w,g,gpName){
+  if(!w||!g)return false;
+  const src=String(val('egS')||'').trim();
+  const isManual=/^(?:manual|pinned|live device gps)/i.test(src);
+  if(isManual)return false;
+  const curGpNorm=normGpKey(gpName||'');
+  const noteHint=extractNoteGpHint();
+  const targetNorm=curGpNorm||normGpKey(noteHint);
+  // Extract matched village name inside parentheses or after colon from egS
+  const mParen=src.match(/\(([^)]+)\)/);
+  const mColon=src.match(/:\s*(.+)$/);
+  const srcName=mParen?mParen[1]:(mColon?mColon[1]:'');
+  const srcNorm=normGpKey(srcName);
+  // Case 1: Saved/auto GP pin clearly belongs to a DIFFERENT Gram Panchayat! (e.g. Kannepalli stuck on Eradikera!)
+  if(targetNorm&&srcNorm&&srcNorm!==targetNorm&&!srcNorm.includes(targetNorm)&&!targetNorm.includes(srcNorm)){
+    if(/autonomous gp|osm gp|saved gp|nominatim/i.test(src))return true;
+  }
+  // Case 2: Work site moved > 12 km from previous auto-located GP pin
+  if(dist(w,g)>12000&&/autonomous gp|osm gp|nominatim|auto/i.test(src))return true;
+  return false;
+}
+
+function syncFormFromAutoGeo(w,geo,villages){
+  if(!w)return false;
+  const prevPt=window.__egLastSyncedWorkPt;
+  const movedFar=!prevPt||dist(prevPt,w)>3000;
+  const noteGp=extractNoteGpHint();
+  let changed=false;
+  const setIfAuto=(id,newVal,allowOverwrite)=>{
+    const el=$(id);
+    if(!el||!newVal)return;
+    const cur=String(el.value||'').trim();
+    if(!cur||(allowOverwrite&&normGpKey(cur)!==normGpKey(newVal))){
+      el.value=newVal;
+      el.dispatchEvent(new Event('input',{bubbles:true}));
+      el.dispatchEvent(new Event('change',{bubbles:true}));
+      changed=true;
+    }
+  };
+  if(geo){
+    if(geo.district)setIfAuto('district',geo.district,movedFar);
+    if(geo.mandal)setIfAuto('mandal',geo.mandal,movedFar);
+  }
+  const desiredGp=noteGp||(geo&&geo.village)||'';
+  if(desiredGp)setIfAuto('gp',desiredGp.toUpperCase(),movedFar);
+  // Save unified geo state for Page 1/2/3/Smart Link
+  window.__egLastSyncedWorkPt={lat:w.lat,lng:w.lng};
+  window.__egAutoGeo={
+    state:(geo&&geo.state)||'',
+    district:(geo&&geo.district)||val('district')||'',
+    mandal:(geo&&geo.mandal)||val('mandal')||'',
+    gp:val('gp')||desiredGp,
+    village:(geo&&geo.village)||'',
+    postcode:(geo&&geo.postcode)||'',
+    habitations:villages||[],
+    updatedAt:new Date().toISOString()
+  };
+  if(changed&&window.UEARS_TOAST){
+    const parts=[window.__egAutoGeo.state,window.__egAutoGeo.district,window.__egAutoGeo.mandal,window.__egAutoGeo.gp].filter(Boolean);
+    window.UEARS_TOAST('🤖 Auto-Geo Updated: '+parts.join(' · ')+(villages&&villages.length?' ('+villages.length+' habitations)':''),'ok',4500);
+  }
+  return changed;
+}
+window.__egExtractNoteGpHint=extractNoteGpHint;
+window.__egIsStaleGpPin=isStaleGpPin;
+
 async function build(autoGpIfMissing=false){
   const w=work();
-  let g=gpc();
   const [geo,villages]=await Promise.all([
     w?reverseGeocode(w):Promise.resolve(null),
     w?fetchNearbyVillages(w):Promise.resolve([])
   ]);
-  if(w&&!g&&autoGpIfMissing){g=await autoLocateGP(villages);}
+  // Autonomous Geo-Hierarchy Sync: update State/District/Mandal/GP when photos move to a new area!
+  if(w&&!window.__uearsRestoringBundle)syncFormFromAutoGeo(w,geo,villages);
+  let g=gpc();
+  const activeGp=val('gp')||extractNoteGpHint()||(geo&&geo.village)||'';
+  // Stale GP HQ Guard: clear stale pin (e.g. Kannepalli stuck on Eradikera!) and auto-relocate immediately
+  if(w&&g&&isStaleGpPin(w,g,activeGp)){
+    $('egLa').value='';$('egLo').value='';$('egS').value='';
+    routeCache={};
+    g=null;
+    if(window.UEARS_TOAST)window.UEARS_TOAST('🔄 Stale GP HQ cleared — auto-locating '+activeGp+' HQ…','info',3000);
+  }
+  if(w&&!g&&(autoGpIfMissing||activeGp)){g=await autoLocateGP(villages);}
+  if(window.__egAutoGeo&&w){window.__egAutoGeo.hq=g||null;window.__egAutoGeo.hqDistM=g?Math.round(dist(g,w)):null;}
   const d=w&&g?fm(dist(g,w)):'Not available';
   const rt=(w&&g&&!val('egRd'))?await route(g,w):null;
   const km=val('egRd')||(rt&&rt.km);
@@ -8863,8 +8965,8 @@ async function build(autoGpIfMissing=false){
 
   $('egO').innerHTML='<section class="eg">'+head+'<h2>Work Details &amp; Autonomous GIS Scan</h2>'
     +rows([
-      ['District / Mandal',(val('district')||geo?.district||'-')+' / '+(val('mandal')||geo?.mandal||'-')],
-      ['Gram Panchayat / Village',(val('gp')||'-')+' / '+(geo?.village||'Auto-detecting')],
+      ['State / District / Mandal',((geo?.state||'—')+' / '+(val('district')||geo?.district||'-')+' / '+(val('mandal')||geo?.mandal||'-'))],
+      ['Gram Panchayat / Village',(val('gp')||'-')+' / '+(geo?.village||'Auto-detecting')+(geo?.postcode?' (PIN: '+geo.postcode+')':'')],
       ['Financial Year / Work ID',(val('financialYear')||'-')+'  |  '+(val('workId')||'-')],
       ['Work Name',val('workName')||'-']
     ])
