@@ -10939,11 +10939,12 @@ $('enterpriseRestoreInput')?.addEventListener('change',async e=>{
     </div>
     <button type="button" id="uearsDockGisBtn" role="menuitem">🛰️ Open GIS Scan Copy</button>
     <button type="button" id="uearsDockNavBtn" role="menuitem">🚗 Navigate to Work (Maps)</button>
+    <button type="button" id="uearsDockV9Btn" role="menuitem">🏛️ Signatories, Register &amp; Wayback</button>
     <button type="button" id="uearsVaultBtn" role="menuitem">💾 Project Vault &amp; Diagnostics</button>
   </div>
   <button type="button" id="uearsDockToggle" aria-expanded="false" aria-controls="uearsDockMenu">
     <span>⚡ UEARS Tools</span>
-    <span class="uears-dock-ver">v119</span>
+    <span class="uears-dock-ver">v9.0</span>
   </button>
 </div>
 
@@ -12886,6 +12887,362 @@ body.egp #egO{transform:none!important;zoom:1!important}
         if (egZoomCtl) egZoomCtl.set(prevEg);
         if (udZoomCtl) udZoomCtl.set(prevUd);
       }
+    };
+  }
+})();
+</script>
+
+
+<!-- UEARS v9.0 Final Enterprise Modal (Signatory Profiles + Photo Stages + Duplicate Guard + Work Register CSV + Esri Wayback) -->
+<style id="uears-v9-css">
+  #uearsV9Modal{display:none;position:fixed;inset:0;z-index:100120;background:rgba(15,23,42,.62);backdrop-filter:blur(4px);align-items:center;justify-content:center;padding:12px}
+  #uearsV9Modal.is-open{display:flex}
+  .v9-card{width:min(96vw,780px);max-height:92vh;background:#fff;border-radius:14px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 24px 60px rgba(0,0,0,.38);font:13px/1.4 'Inter','Noto Sans Telugu',system-ui,sans-serif;color:#0f172a}
+  .v9-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;background:linear-gradient(135deg,#0b3d63,#0f766e);color:#fff}
+  .v9-head h3{margin:0;font-size:15px}
+  .v9-head small{opacity:.88;font-size:11px}
+  .v9-x{border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;border-radius:8px;padding:5px 10px;font-weight:700;cursor:pointer}
+  .v9-body{padding:14px 16px;overflow:auto;display:flex;flex-direction:column;gap:14px}
+  .v9-sec{border:1px solid #cbd5e1;border-radius:10px;padding:11px 13px;background:#f8fafc}
+  .v9-sec h4{margin:0 0 8px;font-size:13px;color:#0b3d63;display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .v9-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}
+  .v9-field label{display:block;font-size:11px;font-weight:700;color:#334155;margin-bottom:2px}
+  .v9-field input,.v9-field select{width:100%;box-sizing:border-box;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font:12px/1.3 'Inter','Noto Sans Telugu',sans-serif;background:#fff;color:#0f172a}
+  .v9-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+  .v9-btn{padding:6px 12px;border-radius:7px;border:1px solid #0b3d63;background:#fff;color:#0b3d63;font-weight:700;font-size:12px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:4px}
+  .v9-btn.primary{background:#0b3d63;color:#fff}
+  .v9-btn.green{background:#166534;border-color:#166534;color:#fff}
+  .v9-btn.teal{background:#0f766e;border-color:#0f766e;color:#fff}
+  .v9-btn.danger{border-color:#dc2626;color:#b91c1c}
+  .v9-dup-box{padding:7px 10px;border-radius:7px;font-size:12px;font-weight:700;margin-top:8px}
+  .v9-dup-box.ok{background:#dcfce7;color:#14532d;border:1px solid #86efac}
+  .v9-dup-box.warn{background:#fef3c7;color:#92400e;border:1px solid #fcd34d}
+  .v9-reg-list{max-height:170px;overflow:auto;margin-top:8px;border:1px solid #e2e8f0;border-radius:6px;background:#fff}
+  .v9-reg-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 9px;border-bottom:1px solid #f1f5f9;font-size:11.5px}
+  .v9-reg-row:last-child{border-bottom:0}
+  .v9-reg-row b{color:#0b3d63}
+</style>
+
+<section id="uearsV9Modal" role="dialog" aria-modal="true" aria-label="UEARS v9.0 Signatories, Work Register and Change Detection">
+  <div class="v9-card">
+    <div class="v9-head">
+      <div>
+        <h3>🏛️ Enterprise Console — v9.0 Final</h3>
+        <small>Saved Signatories (Page 3 Auto-Fill) • Photo Stage Tags &amp; Duplicate Guard • Excel Work Register • Before/After Satellite</small>
+      </div>
+      <button type="button" class="v9-x" id="v9CloseBtn">✕ Close</button>
+    </div>
+    <div class="v9-body">
+      <div class="v9-sec">
+        <h4><span>1. Photo Stage Tags &amp; Duplicate Photo Guard</span><span id="v9DupPill" style="font-size:11px;font-weight:700;color:#475569">Checking…</span></h4>
+        <div class="v9-grid">
+          <div class="v9-field"><label for="v9Stage0">Photo 1 Stage</label><select id="v9Stage0"><option value="Before">Before Work</option><option value="During">During Execution</option><option value="After">After Completion</option><option value="">No Tag</option></select></div>
+          <div class="v9-field"><label for="v9Stage1">Photo 2 Stage (GPS Master)</label><select id="v9Stage1"><option value="During">During Execution</option><option value="Before">Before Work</option><option value="After">After Completion</option><option value="">No Tag</option></select></div>
+          <div class="v9-field"><label for="v9Stage2">Photo 3 Stage</label><select id="v9Stage2"><option value="After">After Completion</option><option value="Before">Before Work</option><option value="During">During Execution</option><option value="">No Tag</option></select></div>
+        </div>
+        <div id="v9DupStatus" class="v9-dup-box ok">Checking uploaded photo integrity…</div>
+      </div>
+
+      <div class="v9-sec">
+        <h4><span>2. Saved Signatory Profiles (Auto-Fills Page 3 Sign-Off)</span></h4>
+        <div class="v9-grid">
+          <div class="v9-field"><label for="v9Sig0">Field Assistant (FA) / Mate</label><input id="v9Sig0" placeholder="Name &amp; Mobile (optional)"></div>
+          <div class="v9-field"><label for="v9Sig1">Technical Assistant (TA) / JE</label><input id="v9Sig1" placeholder="Name &amp; Mobile (optional)"></div>
+          <div class="v9-field"><label for="v9Sig2">Panchayat Secretary (PS)</label><input id="v9Sig2" placeholder="Name &amp; Mobile (optional)"></div>
+          <div class="v9-field"><label for="v9Sig3">Assistant Engineer / MPDO</label><input id="v9Sig3" placeholder="Name &amp; Mobile (optional)"></div>
+        </div>
+        <div class="v9-actions">
+          <button type="button" class="v9-btn primary" id="v9SaveSigBtn">💾 Save Signatories &amp; Stages</button>
+          <button type="button" class="v9-btn" id="v9ClearSigBtn">Clear Signatories</button>
+        </div>
+      </div>
+
+      <div class="v9-sec">
+        <h4><span>3. Multi-Work Register (Excel / CSV Export — Telugu Safe UTF-8)</span><span id="v9RegCount" style="font-size:11px;color:#0f766e">0 saved</span></h4>
+        <div class="v9-actions">
+          <button type="button" class="v9-btn green" id="v9SaveWorkBtn">＋ Save Current Work to Register</button>
+          <button type="button" class="v9-btn teal" id="v9ExportCsvBtn">⇩ Export Excel CSV</button>
+          <button type="button" class="v9-btn danger" id="v9ClearRegBtn">Clear Register</button>
+        </div>
+        <div class="v9-reg-list" id="v9RegList"></div>
+      </div>
+
+      <div class="v9-sec">
+        <h4><span>4. Historical Before / After Satellite (Esri Wayback)</span></h4>
+        <div style="font-size:11.5px;color:#475569">Compare pre-work vs post-work land changes (pond excavation, road formation, check-dam) directly at the exact Work GPS.</div>
+        <div class="v9-actions">
+          <a class="v9-btn teal" id="v9WaybackLink" href="#" target="_blank" rel="noopener noreferrer">🕒 Open Esri Wayback Satellite</a>
+          <button type="button" class="v9-btn" id="v9RecheckDupBtn">🔍 Re-Check Photo Duplicates</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<script id="uears-v9-enterprise-js">
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const SIG_KEY = 'UEARS_SIGNATORIES_V1';
+  const STG_KEY = 'UEARS_PHOTO_STAGES_V1';
+  const REG_KEY = 'UEARS_REGISTER_V1';
+
+  const loadJson = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v ?? d; } catch (_) { return d; } };
+  const saveJson = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
+
+  const getSignatories = () => {
+    const arr = loadJson(SIG_KEY, ['', '', '', '']);
+    return [0, 1, 2, 3].map(i => String(arr[i] || '').trim());
+  };
+  const getStages = () => {
+    const arr = loadJson(STG_KEY, ['Before', 'During', 'After']);
+    return [0, 1, 2].map(i => String(arr[i] ?? (['Before', 'During', 'After'][i])));
+  };
+  const getRegister = () => {
+    const arr = loadJson(REG_KEY, []);
+    return Array.isArray(arr) ? arr : [];
+  };
+
+  function getLiveWorkSnapshot() {
+    const st = typeof window.__egState === 'function' ? window.__egState() : {};
+    const sd = window.__egLastScanData || {};
+    const ag = window.__egAutoGeo || {};
+    const br = window.__egGisBridge;
+    const val = id => ($(id)?.value || st[id] || '').trim();
+    const sl = i => {
+      try {
+        if (br && typeof br.SL === 'function') return br.SL(i) || {};
+        if (Array.isArray(st.slots) && st.slots[i]) return st.slots[i];
+      } catch (_) {}
+      return {};
+    };
+    const s1 = sl(1);
+    const wLat = Number(s1.latitude ?? sd.w?.lat ?? '');
+    const wLng = Number(s1.longitude ?? sd.w?.lng ?? '');
+    const hasW = Number.isFinite(wLat) && Number.isFinite(wLng) && (Math.abs(wLat) > 0.001 || Math.abs(wLng) > 0.001);
+    const g = sd.g || (br && br.gpc ? br.gpc() : null);
+    const pc = (hasW && window.__egVisitorHelpers?.egPlusCode) ? window.__egVisitorHelpers.egPlusCode(wLat, wLng) : '';
+    const navUrl = hasW ? `https://www.google.com/maps/dir/?api=1&destination=${wLat.toFixed(6)},${wLng.toFixed(6)}&travelmode=driving` : '';
+    const waybackUrl = hasW ? `https://livingatlas.arcgis.com/wayback/#active=19822&mapCenter=${wLng.toFixed(5)}%2C${wLat.toFixed(5)}%2C17` : 'https://livingatlas.arcgis.com/wayback/';
+    const dStr = sd.d || '';
+    const straightKm = (hasW && g && br && br.dist) ? (br.dist({ lat: wLat, lng: wLng }, g) / 1000).toFixed(3) : (dStr.includes('km') ? dStr.replace(/[^\d.]/g, '') : '');
+    const brgTxt = (hasW && g && br && br.brg) ? br.brg(g, { lat: wLat, lng: wLng }) : '';
+    const habCount = Array.isArray(sd.villages) ? sd.villages.length : (Array.isArray(window.__egLastHabitations) ? window.__egLastHabitations.length : 0);
+    return {
+      workId: val('workId') || 'UNSET',
+      fy: val('financialYear'),
+      state: ag.state || sd.geo?.state || '',
+      district: val('district') || sd.geo?.district || '',
+      mandal: val('mandal') || sd.geo?.mandal || '',
+      gp: val('gp'),
+      village: sd.geo?.village || ag.village || '',
+      pin: sd.geo?.postcode || ag.postcode || '',
+      workName: val('workName'),
+      lat: hasW ? wLat.toFixed(6) : '',
+      lng: hasW ? wLng.toFixed(6) : '',
+      plusCode: pc,
+      hqLat: g ? g.lat.toFixed(6) : '',
+      hqLng: g ? g.lng.toFixed(6) : '',
+      hqStraightKm: straightKm,
+      hqRoadKm: sd.km ? String(sd.km) : '',
+      bearing: brgTxt,
+      habCount,
+      elevation: s1.elevation || '',
+      accuracy: s1.accuracy || '',
+      captureTime: s1.time || '',
+      stages: getStages().filter(Boolean).join(' / '),
+      auditSeal: sd.auditShort || '',
+      navUrl,
+      waybackUrl,
+      savedAt: new Date().toLocaleString('en-IN')
+    };
+  }
+
+  function buildWaybackUrl() {
+    const snap = getLiveWorkSnapshot();
+    return snap.waybackUrl || 'https://livingatlas.arcgis.com/wayback/';
+  }
+
+  async function computeSlotHashes() {
+    const hashes = ['', '', ''];
+    for (let i = 0; i < 3; i++) {
+      const src = $('a4Img' + i)?.getAttribute('src');
+      if (!src) continue;
+      try {
+        const b = await (await fetch(src)).arrayBuffer();
+        if (crypto.subtle) {
+          hashes[i] = [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map(x => x.toString(16).padStart(2, '0')).join('');
+        } else {
+          hashes[i] = src.length + '_' + src.slice(-32);
+        }
+      } catch (_) {}
+    }
+    return hashes;
+  }
+
+  async function checkDuplicates(showToast = false) {
+    const hashes = await computeSlotHashes();
+    const groups = new Map();
+    hashes.forEach((h, i) => {
+      if (!h) return;
+      if (!groups.has(h)) groups.set(h, []);
+      groups.get(h).push('Photo ' + (i + 1));
+    });
+    const dupGroups = [...groups.values()].filter(g => g.length > 1);
+    const loadedCount = hashes.filter(Boolean).length;
+    const statusEl = $('v9DupStatus'), pill = $('v9DupPill');
+
+    if (loadedCount === 0) {
+      if (statusEl) { statusEl.className = 'v9-dup-box ok'; statusEl.textContent = 'No photos uploaded yet.'; }
+      if (pill) pill.textContent = '0 photos';
+      return { isDup: false, loadedCount, dupGroups };
+    }
+    if (dupGroups.length > 0) {
+      const msg = '⚠ Duplicate Photo Alert: ' + dupGroups.map(g => g.join(' & ')).join(', ') + ' are identical files! Upload separate Before / During / After photos for Social Audit compliance.';
+      if (statusEl) { statusEl.className = 'v9-dup-box warn'; statusEl.textContent = msg; }
+      if (pill) { pill.textContent = '⚠ Duplicate'; pill.style.color = '#b45309'; }
+      if (showToast && window.UEARS_TOAST) window.UEARS_TOAST(msg, 'warn', 5500);
+      return { isDup: true, loadedCount, dupGroups };
+    }
+    const okMsg = '✓ All ' + loadedCount + ' uploaded photo(s) have unique SHA-256 fingerprints.';
+    if (statusEl) { statusEl.className = 'v9-dup-box ok'; statusEl.textContent = okMsg; }
+    if (pill) { pill.textContent = '✓ Unique (' + loadedCount + ')'; pill.style.color = '#15803d'; }
+    return { isDup: false, loadedCount, dupGroups };
+  }
+
+  function renderRegisterList() {
+    const list = getRegister();
+    const el = $('v9RegList'), cnt = $('v9RegCount');
+    if (cnt) cnt.textContent = list.length + ' saved';
+    if (!el) return;
+    if (!list.length) {
+      el.innerHTML = '<div style="padding:10px;color:#64748b;font-size:11.5px;text-align:center">No works saved yet. Click "Save Current Work to Register" to build your Excel/CSV register.</div>';
+      return;
+    }
+    el.innerHTML = list.map((r, idx) => `
+      <div class="v9-reg-row">
+        <div style="min-width:0;flex:1">
+          <b>${esc(r.workId)}</b> · ${esc(r.gp || '-')}${r.state ? ' (' + esc(r.state) + ')' : ''}<br>
+          <span style="color:#475569">${esc((r.workName || '').slice(0, 48))} · ${esc(r.lat ? r.lat + ',' + r.lng : 'No GPS')}${r.hqStraightKm ? ' · HQ→Work ' + esc(r.hqStraightKm) + ' km' : ''}</span>
+        </div>
+        <button type="button" class="v9-btn danger" data-v9-del="${idx}" style="padding:3px 8px;font-size:11px">✕</button>
+      </div>
+    `).join('');
+    el.querySelectorAll('[data-v9-del]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const i = Number(btn.dataset.v9Del);
+        const arr = getRegister();
+        arr.splice(i, 1);
+        saveJson(REG_KEY, arr);
+        renderRegisterList();
+      });
+    });
+  }
+
+  function saveCurrentWorkToRegister() {
+    const snap = getLiveWorkSnapshot();
+    const arr = getRegister();
+    const idx = arr.findIndex(r => r.workId && r.workId !== 'UNSET' && r.workId === snap.workId);
+    if (idx >= 0) arr[idx] = snap;
+    else arr.unshift(snap);
+    saveJson(REG_KEY, arr.slice(0, 200));
+    renderRegisterList();
+    if (window.UEARS_TOAST) window.UEARS_TOAST((idx >= 0 ? '🔄 Updated ' : '✅ Saved ') + snap.workId + ' in Work Register (' + Math.min(arr.length, 200) + ' total).', 'ok', 3500);
+  }
+
+  function csvCell(v) {
+    const s = String(v ?? '').replace(/\r?\n/g, ' ');
+    return /[",]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+
+  function exportRegisterCsv() {
+    let rows = getRegister();
+    if (!rows.length) rows = [getLiveWorkSnapshot()];
+    const cols = [
+      ['Work ID', 'workId'], ['Financial Year', 'fy'], ['State', 'state'],
+      ['District', 'district'], ['Mandal', 'mandal'], ['Gram Panchayat', 'gp'],
+      ['Nearest Village', 'village'], ['PIN Code', 'pin'], ['Work Name', 'workName'],
+      ['Work Lat', 'lat'], ['Work Lon', 'lng'], ['Plus Code', 'plusCode'],
+      ['GP HQ Lat', 'hqLat'], ['GP HQ Lon', 'hqLng'],
+      ['HQ->Work Aerial (km)', 'hqStraightKm'], ['HQ->Work Road (km)', 'hqRoadKm'],
+      ['Bearing', 'bearing'], ['Habitations Count', 'habCount'],
+      ['Elevation', 'elevation'], ['GNSS Accuracy', 'accuracy'],
+      ['Capture Time', 'captureTime'], ['Photo Stages', 'stages'],
+      ['Audit Seal', 'auditSeal'], ['Navigate URL', 'navUrl'],
+      ['Wayback Before/After URL', 'waybackUrl'], ['Saved At', 'savedAt']
+    ];
+    const header = cols.map(c => csvCell(c[0])).join(',');
+    const body = rows.map(r => cols.map(c => csvCell(r[c[1]])).join(',')).join('\r\n');
+    // UTF-8 BOM (\uFEFF) so Microsoft Excel opens Telugu script crisply!
+    const blob = new Blob(['\uFEFF' + header + '\r\n' + body], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'UEARS_MGNREGS_Work_Register_' + new Date().toISOString().slice(0, 10) + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { a.remove(); URL.revokeObjectURL(a.href); }, 2500);
+    if (window.UEARS_TOAST) window.UEARS_TOAST('✅ Exported ' + rows.length + ' work(s) to Excel CSV (UTF-8 Telugu Safe)!', 'ok', 3500);
+  }
+
+  function openV9Modal() {
+    const sigs = getSignatories();
+    [0, 1, 2, 3].forEach(i => { const el = $('v9Sig' + i); if (el) el.value = sigs[i]; });
+    const stgs = getStages();
+    [0, 1, 2].forEach(i => { const el = $('v9Stage' + i); if (el) el.value = stgs[i]; });
+    const wb = $('v9WaybackLink');
+    if (wb) wb.href = buildWaybackUrl();
+    renderRegisterList();
+    checkDuplicates(false);
+    $('uearsV9Modal')?.classList.add('is-open');
+  }
+
+  $('v9CloseBtn')?.addEventListener('click', () => $('uearsV9Modal')?.classList.remove('is-open'));
+  $('uearsV9Modal')?.addEventListener('click', e => { if (e.target.id === 'uearsV9Modal') $('uearsV9Modal').classList.remove('is-open'); });
+  $('v9SaveSigBtn')?.addEventListener('click', () => {
+    saveJson(SIG_KEY, [0, 1, 2, 3].map(i => ($('v9Sig' + i)?.value || '').trim()));
+    saveJson(STG_KEY, [0, 1, 2].map(i => $('v9Stage' + i)?.value || ''));
+    if (window.UEARS_TOAST) window.UEARS_TOAST('✅ Signatory profiles & photo stage tags saved! (Auto-applies to Page 3 PDF)', 'ok', 3600);
+  });
+  $('v9ClearSigBtn')?.addEventListener('click', () => {
+    saveJson(SIG_KEY, ['', '', '', '']);
+    [0, 1, 2, 3].forEach(i => { const el = $('v9Sig' + i); if (el) el.value = ''; });
+    if (window.UEARS_TOAST) window.UEARS_TOAST('Cleared saved signatories.', 'info', 2500);
+  });
+  $('v9SaveWorkBtn')?.addEventListener('click', saveCurrentWorkToRegister);
+  $('v9ExportCsvBtn')?.addEventListener('click', exportRegisterCsv);
+  $('v9ClearRegBtn')?.addEventListener('click', () => {
+    if (!confirm('Clear all saved works from the local Work Register?')) return;
+    saveJson(REG_KEY, []);
+    renderRegisterList();
+  });
+  $('v9RecheckDupBtn')?.addEventListener('click', () => checkDuplicates(true));
+
+  $('uearsDockV9Btn')?.addEventListener('click', () => {
+    openV9Modal();
+    $('uearsDockToggle')?.click();
+  });
+
+  // Expose cleanly for Page 3 PDF, Verify Modal & pre-export duplicate alerts
+  window.UEARS_V9 = {
+    open: openV9Modal,
+    getSignatories,
+    getStages,
+    checkDuplicates,
+    saveCurrentWorkToRegister,
+    exportRegisterCsv,
+    buildWaybackUrl,
+    getRegister
+  };
+
+  // Run honest duplicate warning right before All-PNG export (non-blocking!)
+  if (typeof window.__uearsDownloadAllPng === 'function' && !window.__uearsV9PngHooked) {
+    window.__uearsV9PngHooked = true;
+    const prev = window.__uearsDownloadAllPng;
+    window.__uearsDownloadAllPng = async function (opts) {
+      checkDuplicates(true).catch(() => {});
+      return prev(opts);
     };
   }
 })();
