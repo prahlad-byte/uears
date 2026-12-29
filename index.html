@@ -7965,6 +7965,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('uearsAI3').class
       <option value="hybrid">🛰️ Satellite Hybrid</option>
       <option value="osm">🗺️ Street Map (OSM)</option>
       <option value="topo">⛰️ Topo Terrain</option>
+      <option value="gsat">🌍 Google Satellite HD</option>
       <option value="sat">🛰️ Clean Satellite</option>
     </select>
     <button type="button" data-a="autoloc" title="Auto-locate Gram Panchayat HQ">📍 Auto GP</button>
@@ -8532,14 +8533,29 @@ async function reverseGeocode(w){
   }catch(_){return null;}
 }
 
+async function fetchOverpassJson(query, timeoutMs=7500){
+  const mirrors=[
+    'https://overpass-api.de/api/interpreter?data='+encodeURIComponent(query),
+    'https://overpass.kumi.systems/api/interpreter?data='+encodeURIComponent(query)
+  ];
+  for(const url of mirrors){
+    try{
+      const r=await fetchT(url,timeoutMs);
+      if(!r.ok)continue;
+      const j=await r.json();
+      if(j&&Array.isArray(j.elements)&&j.elements.length)return j;
+    }catch(_){}
+  }
+  return null;
+}
+
 async function fetchNearbyVillages(w){
   const k=w.lat.toFixed(4)+','+w.lng.toFixed(4);
   if(villagesCache[k]){window.__egLastHabitations=villagesCache[k];return villagesCache[k];}
   try{
     const q=`[out:json][timeout:7];(node["place"~"village|hamlet|town|suburb|locality|isolated_dwelling"](around:6500,${w.lat},${w.lng});node["amenity"~"townhall|community_centre"](around:6500,${w.lat},${w.lng});node["office"~"government|administrative"](around:6500,${w.lat},${w.lng}););out 28;`;
-    const resp=await fetchT('https://overpass-api.de/api/interpreter?data='+encodeURIComponent(q),7500);
-    if(!resp.ok)return [];
-    const j=await resp.json();
+    const j=await fetchOverpassJson(q,7500);
+    if(!j)return [];
     const seen=new Set();
     const list=(j.elements||[]).map(el=>{
       const tg=el.tags||{};
@@ -8608,9 +8624,8 @@ async function autoLocateGP(fallbackVillages){
   if(w&&gp){
     try{
       const q=`[out:json][timeout:6];(node["amenity"~"townhall|community_centre"](around:10000,${w.lat},${w.lng});node["office"~"government|administrative"](around:10000,${w.lat},${w.lng});node["place"~"village|hamlet|town"](around:12000,${w.lat},${w.lng}););out 30;`;
-      const resp=await fetchT('https://overpass-api.de/api/interpreter?data='+encodeURIComponent(q),6500);
-      if(resp.ok){
-        const j=await resp.json();
+      const j=await fetchOverpassJson(q,6500);
+      if(j){
         const cands=(j.elements||[]).map(el=>({
           name:String(el.tags?.['name:en']||el.tags?.name||'').trim(),
           isOffice:!!(el.tags?.amenity||el.tags?.office),
@@ -8636,10 +8651,12 @@ async function autoLocateGP(fallbackVillages){
   // Stage 4: Proximity-Bounded Nominatim search (ranked by geodesic distance to Work Site, rejecting far matches)
   const gpAlt=gp.replace(/palli$/i,'palle').replace(/palle$/i,'palli');
   const vb=w?`&viewbox=${(w.lng-0.18).toFixed(4)},${(w.lat+0.18).toFixed(4)},${(w.lng+0.18).toFixed(4)},${(w.lat-0.18).toFixed(4)}`:'';
+  const stName=(window.__egAutoGeo&&window.__egAutoGeo.state)||'';
   const queries=[
-    [gp,mandal,district,'Andhra Pradesh','India'].filter(Boolean).join(', '),
-    gpAlt&&gpAlt!==gp?[gpAlt,mandal,district,'Andhra Pradesh','India'].filter(Boolean).join(', '):'',
-    [gp,district,'Andhra Pradesh','India'].filter(Boolean).join(', ')
+    [gp,mandal,district,stName,'India'].filter(Boolean).join(', '),
+    gpAlt&&gpAlt!==gp?[gpAlt,mandal,district,stName,'India'].filter(Boolean).join(', '):'',
+    [gp,mandal,district,'India'].filter(Boolean).join(', '),
+    [gp,district,stName||'Andhra Pradesh','India'].filter(Boolean).join(', ')
   ].filter((q,i,a)=>q&&a.indexOf(q)===i);
   for(const q of queries){
     try{
@@ -8660,13 +8677,44 @@ async function autoLocateGP(fallbackVillages){
       }
     }catch(_){}
   }
-  // Stage 5: Nearest detected village center around Work Site
+  // Stage 4B: Photon (Komoot) zero-key proximity geocoder fallback
+  try{
+    const pq=[gp,mandal,district].filter(Boolean).join(' ');
+    if(pq){
+      const pUrl='https://photon.komoot.io/api/?q='+encodeURIComponent(pq)+'&limit=5'+(w?'&lat='+w.lat.toFixed(4)+'&lon='+w.lng.toFixed(4):'');
+      const pr=await fetchT(pUrl,6000);
+      if(pr.ok){
+        const pj=await pr.json();
+        const feats=(pj&&Array.isArray(pj.features))?pj.features:[];
+        const scored=feats.map(f=>({
+          name:f.properties?.name||'',
+          lat:f.geometry?.coordinates?.[1],
+          lng:f.geometry?.coordinates?.[0]
+        })).filter(c=>c.lat!=null&&c.lng!=null&&(!w||dist(w,c)<=25000))
+          .sort((a,b)=>w?dist(w,a)-dist(w,b):0);
+        if(scored.length){
+          const hit=scored[0];
+          const lat=Number(hit.lat).toFixed(6),lng=Number(hit.lng).toFixed(6);
+          $('egLa').value=lat;$('egLo').value=lng;
+          $('egS').value='Photon OSM GP Match ('+(hit.name||gp||'GP')+')';
+          return {lat:parseFloat(lat),lng:parseFloat(lng)};
+        }
+      }
+    }
+  }catch(_){}
+  // Stage 5: Nearest detected GP HQ / village / habitation center around Work Site (prefer GP HQ -> village -> closest H1)
   if(Array.isArray(fallbackVillages)&&fallbackVillages.length){
-    const v=fallbackVillages[0];
+    const sorted=[...fallbackVillages].sort((a,b)=>{
+      if(!!a.isHq!==!!b.isHq)return a.isHq?-1:1;
+      const av=a.type==='village'?0:1,bv=b.type==='village'?0:1;
+      if(av!==bv)return av-bv;
+      return w?dist(w,a)-dist(w,b):0;
+    });
+    const v=sorted[0];
     if(v&&v.lat!=null&&v.lng!=null){
       const lat=Number(v.lat).toFixed(6),lng=Number(v.lng).toFixed(6);
       $('egLa').value=lat;$('egLo').value=lng;
-      $('egS').value='Nearest Village Center ('+v.name+')';
+      $('egS').value=(v.isHq?'Auto GP HQ (':'Nearest Village Ref (')+v.name+')';
       return {lat:parseFloat(lat),lng:parseFloat(lng)};
     }
   }
@@ -8707,7 +8755,7 @@ function mapSvg(w,g,rt,geo,villages,qrUrl){
   if(!w)return'<p style="padding:10px;background:#fef2f2;border:1px solid #fecaca;border-radius:6px;color:#991b1b"><b>Map not available: Photo Slot 2 has no valid coordinates.</b></p>';
   const P=(p,z)=>{const s=256*2**z,n=Math.sin(p.lat*R);return[(p.lng+180)/360*s,(.5-Math.log((1+n)/(1-n))/(4*Math.PI))*s]};
   const pts=[w,...(g?[g]:[]),...(rt?rt.line:[])];
-  let z=17,bx;
+  let z=pts.length<=1?16:17,bx;
   for(;z>2;z--){
     const a=pts.map(p=>P(p,z)),x=a.map(q=>q[0]),y=a.map(q=>q[1]);
     bx=[Math.min(...x),Math.max(...x),Math.min(...y),Math.max(...y)];
@@ -8751,6 +8799,9 @@ function mapSvg(w,g,rt,geo,villages,qrUrl){
   }else if(layer==='topo'){
     bg=tiles('World_Topo_Map','Topo Terrain',false);
     credit+='Map: Esri World Topo';
+  }else if(layer==='gsat'){
+    bg=tiles('','Satellite',false,(zz,xx,yy)=>`https://mt${(xx+yy)&3}.google.com/vt/lyrs=y&x=${xx}&y=${yy}&z=${zz}`);
+    credit+='Imagery: Google Satellite Hybrid HD';
   }else if(layer==='sat'){
     bg=tiles('World_Imagery','Satellite',false);
     credit+='Imagery: Esri World Satellite';
@@ -9012,7 +9063,7 @@ async function build(autoGpIfMissing=false){
       const nm=v.te&&v.te!==v.name?v.name+' ('+v.te+')':v.name;
       return '<tr><td>H'+(idx+1)+'</td><td>'+esc(nm)+'</td><td>'+esc(v.type||'habitation')+'</td><td>'+esc(dw)+'</td><td>'+esc(dh)+'</td><td>'+esc(brg(v,w))+'</td></tr>';
     }).join('')
-    +'</tbody></table>'):'';
+    +'</tbody></table>'+(villages&&villages.length?'<div style="margin-top:1mm;font-size:7.1pt;color:#1e293b;line-height:1.3"><b>Nearby Villages (ఊరి పేర్లు):</b> '+esc(villageNamesList)+'</div>':'')):'';
 
   $('egO').innerHTML='<section class="eg">'+head+'<h2>Work Details &amp; Autonomous GIS Scan</h2>'
     +rows([
@@ -11870,7 +11921,8 @@ $('enterpriseRestoreInput')?.addEventListener('change',async e=>{
       const s = 256 * (2 ** z), n = Math.sin(p.lat * R);
       return [(p.lng + 180) / 360 * s, (0.5 - Math.log((1 + n) / (1 - n)) / (4 * Math.PI)) * s];
     };
-    let z = 18, bx;
+    // Cap auto-zoom to 16 (prevents Esri rural "Map data not yet available" gray void tiles at Zoom 18!)
+    let z = pts.length <= 1 ? 16 : 16, bx;
     for (; z > 3; z--) {
       const arr = pts.map(p => proj(p, z));
       const xs = arr.map(q => q[0]), ys = arr.map(q => q[1]);
@@ -11898,27 +11950,103 @@ $('enterpriseRestoreInput')?.addEventListener('change',async e=>{
         const wx = ((tx % maxT) + maxT) % maxT;
         const dx = x + (tx * 256 - cx) + W / 2;
         const dy = y + (ty * 256 - cy) + H / 2;
-        const baseUrl = layer === 'osm'
-          ? `https://tile.openstreetmap.org/${z}/${wx}/${ty}.png`
-          : layer === 'topo'
-            ? `https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/${z}/${ty}/${wx}`
-            : `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${ty}/${wx}`;
-        tileQueue.push({ dx, dy, url: baseUrl, isOverlay: false });
+        const gUrl = `https://mt${(wx + ty) & 3}.google.com/vt/lyrs=y&x=${wx}&y=${ty}&z=${z}`;
+        const esriUrl = `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${ty}/${wx}`;
+        const osmUrl = `https://tile.openstreetmap.org/${z}/${wx}/${ty}.png`;
+        const topoUrl = `https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/${z}/${ty}/${wx}`;
+        const baseUrl = layer === 'osm' ? osmUrl : layer === 'topo' ? topoUrl : layer === 'gsat' ? gUrl : esriUrl;
+        tileQueue.push({ dx, dy, tx: wx, ty, z, url: baseUrl, gUrl, esriUrl, osmUrl, isOverlay: false });
         if (layer === 'hybrid') {
           tileQueue.push({ dx, dy, url: `https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/${z}/${ty}/${wx}`, isOverlay: true });
         }
       }
     }
 
-    const loaded = await Promise.all(tileQueue.map(t => loadTileImg(t.url, 5500).then(im => ({ ...t, im }))));
+    // Autonomous Gray-Placeholder Tile Detector (catches Esri HTTP-200 "Map data not yet available" tiles!)
+    const isPlaceholderTile = im => {
+      if (!im) return true;
+      try {
+        const cvT = document.createElement('canvas'); cvT.width = 16; cvT.height = 16;
+        const gT = cvT.getContext('2d');
+        gT.drawImage(im, 0, 0, 16, 16);
+        const px = gT.getImageData(0, 0, 16, 16).data;
+        let sum = 0, sumSq = 0, satSum = 0, n = 0;
+        for (let i = 0; i < px.length; i += 4) {
+          const r = px[i], g = px[i + 1], b = px[i + 2];
+          const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+          const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+          sum += lum; sumSq += lum * lum; satSum += (mx - mn); n++;
+        }
+        const mean = sum / n;
+        const variance = (sumSq / n) - mean * mean;
+        const avgSat = satSum / n;
+        // Esri "Map data not yet available" tile is flat light gray: mean~204, variance very low, avgSat~0
+        return mean >= 155 && mean <= 238 && avgSat < 10 && variance < 110;
+      } catch (_) {
+        return false;
+      }
+    };
+
+    const usedEngines = new Set();
+    const resolveBestTile = async t => {
+      if (t.isOverlay) return { ...t, im: await loadTileImg(t.url, 4500), engine: 'overlay' };
+      // Tier 1: Primary selected layer
+      let im = await loadTileImg(t.url, 5000);
+      if (im && !isPlaceholderTile(im)) {
+        usedEngines.add(layer === 'gsat' ? 'Google HD' : layer === 'osm' ? 'OSM' : layer === 'topo' ? 'Esri Topo' : 'Esri');
+        return { ...t, im, engine: 'primary' };
+      }
+      // Tier 2: Auto-fallback to Google Satellite Hybrid (crisp rural India imagery up to Zoom 20!)
+      if (t.url !== t.gUrl) {
+        im = await loadTileImg(t.gUrl, 5000);
+        if (im && !isPlaceholderTile(im)) {
+          usedEngines.add('Google Satellite HD');
+          return { ...t, im, engine: 'google' };
+        }
+      }
+      // Tier 3: Auto-fallback to Esri parent zoom-out tile (cropped quadrant for real imagery!)
+      if (t.z > 12) {
+        for (const dz of [1, 2]) {
+          const pz = t.z - dz, pScale = 2 ** dz;
+          const px = Math.floor(t.tx / pScale), py = Math.floor(t.ty / pScale);
+          const pUrl = `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${pz}/${py}/${px}`;
+          const pim = await loadTileImg(pUrl, 4500);
+          if (pim && !isPlaceholderTile(pim)) {
+            usedEngines.add(`Esri z${pz}→${t.z}`);
+            return { ...t, im: pim, crop: { sx: (t.tx % pScale) * (256 / pScale), sy: (t.ty % pScale) * (256 / pScale), sw: 256 / pScale, sh: 256 / pScale }, engine: 'parent' };
+          }
+        }
+      }
+      // Tier 4: OpenStreetMap street tile fallback
+      im = await loadTileImg(t.osmUrl, 4500);
+      if (im && !isPlaceholderTile(im)) {
+        usedEngines.add('OSM');
+        return { ...t, im, engine: 'osm' };
+      }
+      return { ...t, im: null, engine: 'none' };
+    };
+
+    const loaded = await Promise.all(tileQueue.map(resolveBestTile));
     let drawnBase = 0, totalBase = 0;
+    let usedGoogle = false;
     loaded.filter(t => !t.isOverlay).forEach(t => {
       totalBase++;
-      if (t.im) { try { ctx.drawImage(t.im, t.dx, t.dy, 256, 256); drawnBase++; } catch (_) {} }
+      if (t.im) {
+        try {
+          if (t.crop) ctx.drawImage(t.im, t.crop.sx, t.crop.sy, t.crop.sw, t.crop.sh, t.dx, t.dy, 256, 256);
+          else ctx.drawImage(t.im, t.dx, t.dy, 256, 256);
+          if (t.engine === 'google') usedGoogle = true;
+          drawnBase++;
+        } catch (_) {}
+      }
     });
-    loaded.filter(t => t.isOverlay).forEach(t => {
-      if (t.im) { try { ctx.drawImage(t.im, t.dx, t.dy, 256, 256); } catch (_) {} }
-    });
+    // Only draw Esri label overlay if base tiles are NOT Google Satellite Hybrid (Google already has crisp labels!)
+    if (!usedGoogle && layer !== 'gsat') {
+      loaded.filter(t => t.isOverlay).forEach(t => {
+        if (t.im) { try { ctx.drawImage(t.im, t.dx, t.dy, 256, 256); } catch (_) {} }
+      });
+    }
+    const engineLabel = usedEngines.size ? [...usedEngines].join(' + ') : 'Esri/OSM';
 
     if (drawnBase === 0) {
       // Crisp offline vector grid fallback
@@ -12049,7 +12177,7 @@ $('enterpriseRestoreInput')?.addEventListener('change',async e=>{
     ctx.fillStyle = '#fff'; ctx.fillRect(x + 18, y + H - 26, sPx, 6);
     drawLabel(x + 18, y + H - 38, sLen >= 1000 ? (sLen / 1000) + ' km' : sLen + ' m', '#fff', 15);
     // Imagery Attribution
-    drawLabel(x + W - 14, y + H - 18, drawnBase > 0 ? `Zoom ${z} · Esri/OSM Live Imagery (${drawnBase}/${totalBase} tiles)` : 'Offline Vector Plot — Scan QR for Live Satellite', '#e2e8f0', 13, 'right');
+    drawLabel(x + W - 14, y + H - 18, drawnBase > 0 ? `Zoom ${z} · ${engineLabel} (${drawnBase}/${totalBase} tiles)` : 'Offline Vector Plot — Scan QR for Live Satellite', '#e2e8f0', 13, 'right');
 
     ctx.restore();
     return { drawnTiles: drawnBase, totalTiles: totalBase };
@@ -12089,34 +12217,56 @@ $('enterpriseRestoreInput')?.addEventListener('change',async e=>{
       ctx.fillText(title, pad, y); y += 26;
       ctx.fillStyle = '#0b3d63'; ctx.fillRect(pad, y, innerW, 3); y += 8;
       const c1 = 380;
+      const wrapVal = (txt, maxW) => {
+        const s = String(txt || 'Not recorded');
+        if (ctx.measureText(s).width <= maxW) return [s];
+        const parts = s.split(', ');
+        const lines = []; let cur = '';
+        for (const p of parts) {
+          const test = cur ? cur + ', ' + p : p;
+          if (ctx.measureText(test).width <= maxW) cur = test;
+          else { if (cur) lines.push(cur); cur = p; }
+        }
+        if (cur) lines.push(cur);
+        return lines.length > 2 ? [lines[0], lines.slice(1).join(', ')] : lines;
+      };
       list.forEach(([k, v], idx) => {
-        ctx.fillStyle = idx % 2 === 0 ? '#f8fafc' : '#fff'; ctx.fillRect(pad, y, innerW, rh);
-        ctx.fillStyle = '#ecfdf5'; ctx.fillRect(pad, y, c1, rh);
-        ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1.4; ctx.strokeRect(pad, y, innerW, rh);
-        ctx.beginPath(); ctx.moveTo(pad + c1, y); ctx.lineTo(pad + c1, y + rh); ctx.stroke();
+        const isVillRow = /Nearby Villages/i.test(String(k || ''));
+        ctx.font = isVillRow ? '600 14.2px Inter, "Noto Sans Telugu", Arial, sans-serif' : '600 16.5px Inter, "Noto Sans Telugu", Arial, sans-serif';
+        const vLines = isVillRow ? wrapVal(v, innerW - c1 - 26) : [String(v || 'Not recorded')];
+        const rowH = vLines.length >= 2 ? 52 : rh;
+        ctx.fillStyle = idx % 2 === 0 ? '#f8fafc' : '#fff'; ctx.fillRect(pad, y, innerW, rowH);
+        ctx.fillStyle = '#ecfdf5'; ctx.fillRect(pad, y, c1, rowH);
+        ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1.4; ctx.strokeRect(pad, y, innerW, rowH);
+        ctx.beginPath(); ctx.moveTo(pad + c1, y); ctx.lineTo(pad + c1, y + rowH); ctx.stroke();
         ctx.fillStyle = '#14532d'; ctx.font = '700 16.5px Inter, "Noto Sans Telugu", Arial, sans-serif';
-        ctx.fillText(String(k || ''), pad + 12, y + (rh - 18) / 2, c1 - 24);
-        ctx.fillStyle = '#0f172a'; ctx.font = '600 16.5px Inter, "Noto Sans Telugu", Arial, sans-serif';
-        ctx.fillText(String(v || 'Not recorded'), pad + c1 + 14, y + (rh - 18) / 2, innerW - c1 - 26);
-        y += rh;
+        ctx.fillText(String(k || ''), pad + 12, y + (rowH - 18) / 2, c1 - 24);
+        ctx.fillStyle = '#0f172a'; ctx.font = isVillRow ? '600 14.2px Inter, "Noto Sans Telugu", Arial, sans-serif' : '600 16.5px Inter, "Noto Sans Telugu", Arial, sans-serif';
+        if (vLines.length >= 2) {
+          ctx.fillText(vLines[0], pad + c1 + 14, y + 8, innerW - c1 - 26);
+          ctx.fillText(vLines[1], pad + c1 + 14, y + 29, innerW - c1 - 26);
+        } else {
+          ctx.fillText(vLines[0], pad + c1 + 14, y + (rowH - 18) / 2, innerW - c1 - 26);
+        }
+        y += rowH;
       });
       y += 16;
     };
 
     const habsArr = Array.isArray(sd.villages) ? sd.villages : (window.__egLastHabitations || []);
-    const habShort = habsArr.length
-      ? `${habsArr.length} Found · ` + habsArr.slice(0, 4).map(v => `${v.name} ${(br.dist(w, v) / 1000).toFixed(2)} km`).join(', ')
+    const fullVillagesTxt = (habsArr.length && w)
+      ? habsArr.map(v => `${v.name}${v.te && v.te !== v.name ? ' (' + v.te + ')' : ''} · ${(br.dist(w, v) / 1000).toFixed(2)} km`).join(', ')
       : (sd.villageNamesList || br.val('gp') || '-');
     drawRows('1. Work Identity & Geo-Hierarchy (Auto-Detected)', [
       ['State / District / Mandal', `${sd.geo?.state || '—'} / ${br.val('district') || sd.geo?.district || '-'} / ${br.val('mandal') || sd.geo?.mandal || '-'}`],
       ['Gram Panchayat / Nearest Village', `${br.val('gp') || '-'} / ${sd.geo?.village || 'Detected Site'}${sd.geo?.postcode ? '  (PIN: ' + sd.geo.postcode + ')' : ''}`],
       ['Financial Year / Work ID', `${br.val('financialYear') || '-'}  |  ${br.val('workId') || '-'}`],
       ['Work Name', br.val('workName') || '-'],
-      ['GP Habitations (6.5 km radius)', habShort]
+      ['Nearby Villages (ఊరి పేర్లు)', fullVillagesTxt]
     ], 36);
 
-    // High-Res HERO Per-Tile Satellite Map (Full-A4 Focus: +76% larger!)
-    const mapH = 1160;
+    // High-Res HERO Per-Tile Satellite Map (Full-A4 Focus: +73% larger + Auto Google/Esri!)
+    const mapH = 1138;
     await drawSatelliteMapOnCanvas(ctx, pad, y, innerW, mapH, w, g, sd);
     ctx.strokeStyle = '#0b3d63'; ctx.lineWidth = 3.5; ctx.strokeRect(pad, y, innerW, mapH);
     y += mapH + 16;
