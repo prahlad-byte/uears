@@ -8107,10 +8107,20 @@ function parseCoord(raw){
   return Number.isFinite(n)?n:NaN;
 }
 function pt(a,b){
-  const x=parseCoord(a),y=parseCoord(b);
+  let x=parseCoord(a),y=parseCoord(b);
   if(!Number.isFinite(x)||!Number.isFinite(y))return null;
   if(Math.abs(x)>90||Math.abs(y)>180)return null;
   if(x===0&&y===0)return null;
+  // Autonomous OCR Sanity Guard: India (68°E–98°E) lies strictly north of the equator (6°N–38°N).
+  // OCR sometimes misreads a stray dash/dot as '-' (e.g. -14.498974 = open Southern Indian Ocean!).
+  if(y>=68&&y<=98&&x<=-6&&x>=-38){
+    const fixed=Math.abs(x);
+    if(!window.__egNegLatToastShown||Math.abs(window.__egNegLatToastShown-x)>0.001){
+      window.__egNegLatToastShown=x;
+      if(window.UEARS_TOAST)window.UEARS_TOAST('🧭 Auto-fixed OCR latitude sign: '+x.toFixed(6)+' → +'+fixed.toFixed(6)+' (India / North)','ok',5200);
+    }
+    x=fixed;
+  }
   return{lat:x,lng:y};
 }
 const dist=(a,b)=>{
@@ -8931,6 +8941,17 @@ window.__egExtractNoteGpHint=extractNoteGpHint;
 window.__egIsStaleGpPin=isStaleGpPin;
 
 async function build(autoGpIfMissing=false){
+  // Auto-clean stray negative OCR latitude inside input boxes (India 68°E–98°E)
+  ['lat0','lat1','lat2','egLa'].forEach((id,k)=>{
+    const el=$(id);if(!el)return;
+    const lonEl=$(k<3?'lon'+k:'egLo');
+    const la=parseCoord(el.value),lo=lonEl?parseCoord(lonEl.value):NaN;
+    if(Number.isFinite(la)&&Number.isFinite(lo)&&lo>=68&&lo<=98&&la<=-6&&la>=-38){
+      el.value=Math.abs(la).toFixed(6);
+      el.dispatchEvent(new Event('input',{bubbles:true}));
+      el.dispatchEvent(new Event('change',{bubbles:true}));
+    }
+  });
   const w=work();
   const [geo,villages]=await Promise.all([
     w?reverseGeocode(w):Promise.resolve(null),
@@ -9026,9 +9047,9 @@ async function build(autoGpIfMissing=false){
     +habRowsHtml
     +'<h2>Master Photo &amp; Audit Metadata</h2>'
     +rows([
-      ['GP HQ Point &amp; Source',g?(g.lat.toFixed(6)+', '+g.lng.toFixed(6)):'Not set',(val('egT')||'GP HQ')+' · '+(val('egS')||'Auto-Locate GP')],
+      ['GP HQ Point & Source',g?(g.lat.toFixed(6)+', '+g.lng.toFixed(6)):'Not set',(val('egT')||'GP HQ')+' · '+(val('egS')||'Auto-Locate GP')],
       ['Photo 2 Elevation / Accuracy',(SL(1).elevation||'Not available')+' / '+(SL(1).accuracy||'Not available'),'Synced with Photo 2 GPS Master'],
-      ['Photo 2 Capture Date &amp; Time',SL(1).time||'Not available','Synced with Photo 2 GPS Master'],
+      ['Photo 2 Capture Date & Time',SL(1).time||'Not available','Synced with Photo 2 GPS Master'],
       ['Photo 2 Field Note',SL(1).note||'Not available','Synced with Photo 2 GPS Master'],
       ['Scanned At',new Date().toLocaleString('en-IN'),'Autonomous GIS Engine v119.0 – 360° Master Dossier']
     ])
