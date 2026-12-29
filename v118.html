@@ -7957,6 +7957,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('uearsAI3').class
       <option value="hybrid">🛰️ Satellite Hybrid</option>
       <option value="osm">🗺️ Street Map (OSM)</option>
       <option value="topo">⛰️ Topo Terrain</option>
+      <option value="gsat">🌍 Google Satellite HD</option>
       <option value="sat">🛰️ Clean Satellite</option>
     </select>
     <button type="button" data-a="autoloc" title="Auto-locate Gram Panchayat HQ">📍 Auto GP</button>
@@ -8484,14 +8485,29 @@ async function reverseGeocode(w){
   }catch(_){return null;}
 }
 
+async function fetchOverpassJson(query, timeoutMs=7500){
+  const mirrors=[
+    'https://overpass-api.de/api/interpreter?data='+encodeURIComponent(query),
+    'https://overpass.kumi.systems/api/interpreter?data='+encodeURIComponent(query)
+  ];
+  for(const url of mirrors){
+    try{
+      const r=await fetchT(url,timeoutMs);
+      if(!r.ok)continue;
+      const j=await r.json();
+      if(j&&Array.isArray(j.elements)&&j.elements.length)return j;
+    }catch(_){}
+  }
+  return null;
+}
+
 async function fetchNearbyVillages(w){
   const k=w.lat.toFixed(4)+','+w.lng.toFixed(4);
   if(villagesCache[k]){window.__egLastHabitations=villagesCache[k];return villagesCache[k];}
   try{
     const q=`[out:json][timeout:7];(node["place"~"village|hamlet|town|suburb|locality|isolated_dwelling"](around:6500,${w.lat},${w.lng});node["amenity"~"townhall|community_centre"](around:6500,${w.lat},${w.lng});node["office"~"government|administrative"](around:6500,${w.lat},${w.lng}););out 28;`;
-    const resp=await fetchT('https://overpass-api.de/api/interpreter?data='+encodeURIComponent(q),7500);
-    if(!resp.ok)return [];
-    const j=await resp.json();
+    const j=await fetchOverpassJson(q,7500);
+    if(!j)return [];
     const seen=new Set();
     const list=(j.elements||[]).map(el=>{
       const tg=el.tags||{};
@@ -8560,9 +8576,8 @@ async function autoLocateGP(fallbackVillages){
   if(w&&gp){
     try{
       const q=`[out:json][timeout:6];(node["amenity"~"townhall|community_centre"](around:10000,${w.lat},${w.lng});node["office"~"government|administrative"](around:10000,${w.lat},${w.lng});node["place"~"village|hamlet|town"](around:12000,${w.lat},${w.lng}););out 30;`;
-      const resp=await fetchT('https://overpass-api.de/api/interpreter?data='+encodeURIComponent(q),6500);
-      if(resp.ok){
-        const j=await resp.json();
+      const j=await fetchOverpassJson(q,6500);
+      if(j){
         const cands=(j.elements||[]).map(el=>({
           name:String(el.tags?.['name:en']||el.tags?.name||'').trim(),
           isOffice:!!(el.tags?.amenity||el.tags?.office),
@@ -8588,10 +8603,12 @@ async function autoLocateGP(fallbackVillages){
   // Stage 4: Proximity-Bounded Nominatim search (ranked by geodesic distance to Work Site, rejecting far matches)
   const gpAlt=gp.replace(/palli$/i,'palle').replace(/palle$/i,'palli');
   const vb=w?`&viewbox=${(w.lng-0.18).toFixed(4)},${(w.lat+0.18).toFixed(4)},${(w.lng+0.18).toFixed(4)},${(w.lat-0.18).toFixed(4)}`:'';
+  const stName=(window.__egAutoGeo&&window.__egAutoGeo.state)||'';
   const queries=[
-    [gp,mandal,district,'Andhra Pradesh','India'].filter(Boolean).join(', '),
-    gpAlt&&gpAlt!==gp?[gpAlt,mandal,district,'Andhra Pradesh','India'].filter(Boolean).join(', '):'',
-    [gp,district,'Andhra Pradesh','India'].filter(Boolean).join(', ')
+    [gp,mandal,district,stName,'India'].filter(Boolean).join(', '),
+    gpAlt&&gpAlt!==gp?[gpAlt,mandal,district,stName,'India'].filter(Boolean).join(', '):'',
+    [gp,mandal,district,'India'].filter(Boolean).join(', '),
+    [gp,district,stName||'Andhra Pradesh','India'].filter(Boolean).join(', ')
   ].filter((q,i,a)=>q&&a.indexOf(q)===i);
   for(const q of queries){
     try{
@@ -8612,13 +8629,44 @@ async function autoLocateGP(fallbackVillages){
       }
     }catch(_){}
   }
-  // Stage 5: Nearest detected village center around Work Site
+  // Stage 4B: Photon (Komoot) zero-key proximity geocoder fallback
+  try{
+    const pq=[gp,mandal,district].filter(Boolean).join(' ');
+    if(pq){
+      const pUrl='https://photon.komoot.io/api/?q='+encodeURIComponent(pq)+'&limit=5'+(w?'&lat='+w.lat.toFixed(4)+'&lon='+w.lng.toFixed(4):'');
+      const pr=await fetchT(pUrl,6000);
+      if(pr.ok){
+        const pj=await pr.json();
+        const feats=(pj&&Array.isArray(pj.features))?pj.features:[];
+        const scored=feats.map(f=>({
+          name:f.properties?.name||'',
+          lat:f.geometry?.coordinates?.[1],
+          lng:f.geometry?.coordinates?.[0]
+        })).filter(c=>c.lat!=null&&c.lng!=null&&(!w||dist(w,c)<=25000))
+          .sort((a,b)=>w?dist(w,a)-dist(w,b):0);
+        if(scored.length){
+          const hit=scored[0];
+          const lat=Number(hit.lat).toFixed(6),lng=Number(hit.lng).toFixed(6);
+          $('egLa').value=lat;$('egLo').value=lng;
+          $('egS').value='Photon OSM GP Match ('+(hit.name||gp||'GP')+')';
+          return {lat:parseFloat(lat),lng:parseFloat(lng)};
+        }
+      }
+    }
+  }catch(_){}
+  // Stage 5: Nearest detected GP HQ / village / habitation center around Work Site (prefer GP HQ -> village -> closest H1)
   if(Array.isArray(fallbackVillages)&&fallbackVillages.length){
-    const v=fallbackVillages[0];
+    const sorted=[...fallbackVillages].sort((a,b)=>{
+      if(!!a.isHq!==!!b.isHq)return a.isHq?-1:1;
+      const av=a.type==='village'?0:1,bv=b.type==='village'?0:1;
+      if(av!==bv)return av-bv;
+      return w?dist(w,a)-dist(w,b):0;
+    });
+    const v=sorted[0];
     if(v&&v.lat!=null&&v.lng!=null){
       const lat=Number(v.lat).toFixed(6),lng=Number(v.lng).toFixed(6);
       $('egLa').value=lat;$('egLo').value=lng;
-      $('egS').value='Nearest Village Center ('+v.name+')';
+      $('egS').value=(v.isHq?'Auto GP HQ (':'Nearest Village Ref (')+v.name+')';
       return {lat:parseFloat(lat),lng:parseFloat(lng)};
     }
   }
@@ -8659,7 +8707,7 @@ function mapSvg(w,g,rt,geo,villages,qrUrl){
   if(!w)return'<p style="padding:10px;background:#fef2f2;border:1px solid #fecaca;border-radius:6px;color:#991b1b"><b>Map not available: Photo Slot 2 has no valid coordinates.</b></p>';
   const P=(p,z)=>{const s=256*2**z,n=Math.sin(p.lat*R);return[(p.lng+180)/360*s,(.5-Math.log((1+n)/(1-n))/(4*Math.PI))*s]};
   const pts=[w,...(g?[g]:[]),...(rt?rt.line:[])];
-  let z=17,bx;
+  let z=pts.length<=1?16:17,bx;
   for(;z>2;z--){
     const a=pts.map(p=>P(p,z)),x=a.map(q=>q[0]),y=a.map(q=>q[1]);
     bx=[Math.min(...x),Math.max(...x),Math.min(...y),Math.max(...y)];
@@ -8703,6 +8751,9 @@ function mapSvg(w,g,rt,geo,villages,qrUrl){
   }else if(layer==='topo'){
     bg=tiles('World_Topo_Map','Topo Terrain',false);
     credit+='Map: Esri World Topo';
+  }else if(layer==='gsat'){
+    bg=tiles('','Satellite',false,(zz,xx,yy)=>`https://mt${(xx+yy)&3}.google.com/vt/lyrs=y&x=${xx}&y=${yy}&z=${zz}`);
+    credit+='Imagery: Google Satellite Hybrid HD';
   }else if(layer==='sat'){
     bg=tiles('World_Imagery','Satellite',false);
     credit+='Imagery: Esri World Satellite';
@@ -8964,7 +9015,7 @@ async function build(autoGpIfMissing=false){
       const nm=v.te&&v.te!==v.name?v.name+' ('+v.te+')':v.name;
       return '<tr><td>H'+(idx+1)+'</td><td>'+esc(nm)+'</td><td>'+esc(v.type||'habitation')+'</td><td>'+esc(dw)+'</td><td>'+esc(dh)+'</td><td>'+esc(brg(v,w))+'</td></tr>';
     }).join('')
-    +'</tbody></table>'):'';
+    +'</tbody></table>'+(villages&&villages.length?'<div style="margin-top:1mm;font-size:7.1pt;color:#1e293b;line-height:1.3"><b>Nearby Villages (ఊరి పేర్లు):</b> '+esc(villageNamesList)+'</div>':'')):'';
 
   $('egO').innerHTML='<section class="eg">'+head+'<h2>Work Details &amp; Autonomous GIS Scan</h2>'
     +rows([
